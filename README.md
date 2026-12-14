@@ -1,5 +1,8 @@
 # QuietProxy
 
+> **v0.1.0-beta.1 · In development**
+> For private testing. Real-device compatibility and direct fallback are still under evaluation.
+
 **Be connected on your own terms.**
 
 I wanted to take a break from a few apps without taking my whole phone
@@ -15,7 +18,7 @@ no subscriptions, ads or tracking.
 
 ## What the switch does today
 
-This prototype has one switch for two fixed routes, chat and media.
+This beta has one switch for two fixed routes, chat and media.
 Pausing closes existing connections through the proxy and stops new ones.
 Resuming lets apps reconnect. Other apps keep using their usual connections.
 
@@ -83,7 +86,7 @@ when forwarding is off.
 ## Development
 
 The Go application and its tests live in `cmd/quietproxy/`. The embedded
-panel is in `cmd/quietproxy/web/`. See [alpha preparation](docs/RELEASE.md)
+panel is in `cmd/quietproxy/web/`. See [beta release notes](docs/RELEASE.md)
 for the release checks in `scripts/check.sh`.
 
 With Go 1.26 and a local compiler for race tests:

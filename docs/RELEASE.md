@@ -1,8 +1,8 @@
-# First alpha preparation
+# QuietProxy v0.1.0-beta.1
 
-Proposed version: `v0.1.0-alpha.1`. Unreleased.
+**Beta · In development**
 
-## Draft notes
+## Release notes
 
 QuietProxy gives you a single switch for pausing and resuming two fixed TCP
 routes from a private web panel. The panel supports English and Portuguese with light, dark and system themes.
@@ -14,7 +14,16 @@ notifications and calls may still work. No per-app selection, schedules or
 timed pauses are included. Read the [security guidance](../SECURITY.md)
 before connecting another device.
 
-## Candidate checks
+Automated tests passed on AMD64 and under ARM64 emulation. Testing on a
+physical Raspberry Pi and phone is pending. Use the [homelab guide](HOMELAB.md)
+to check reconnection and direct fallback before relying on a pause.
+
+For Docker Compose, download the source archive, extract it and run
+`./scripts/setup.sh` from its root. The optional Linux binary archives
+contain a standalone executable. Set ADMIN_PASSWORD to a private random
+value of at least 24 characters and run `./quietproxy` for loopback access.
+
+## Verification steps
 
 Run from a clean checkout with Go 1.26, a C compiler and Docker Compose v2.
 
@@ -33,4 +42,4 @@ Run from a clean checkout with Go 1.26, a C compiler and Docker Compose v2.
    Verify both routes, interruption of existing sessions, recovery and
    direct fallback before recommending this build.
 5. Review known limitations, licenses and corresponding source for the
-   exact revision. Publication requires separate approval.
+   exact revision. Publish only with explicit approval.

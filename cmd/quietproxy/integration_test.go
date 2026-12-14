@@ -76,7 +76,7 @@ func exercisePanel(t *testing.T, auth adminAuth) {
 	}
 	expectClosed(t, dial())
 	for range 3 {
-		submit("on", "Ativo")
+		submit("on", "Conexões permitidas")
 		var ends []net.Conn
 		for range 4 {
 			c := dial()
@@ -90,7 +90,7 @@ func exercisePanel(t *testing.T, auth adminAuth) {
 			transfer(t, peer, c, "")
 			ends = append(ends, c, peer)
 		}
-		submit("off", "Pausado")
+		submit("off", "Conexões pausadas")
 		for _, c := range ends {
 			expectClosed(t, c)
 		}

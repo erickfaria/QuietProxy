@@ -28,10 +28,10 @@ a{color:var(--muted);min-height:44px;min-width:44px;justify-content:center;
   padding:0 .65rem;font-size:.9rem;text-decoration:none;border-radius:2rem}
 a[aria-current]{background:var(--line);color:var(--ink);font-weight:650}
 a:hover{text-decoration:underline}
-main{margin:clamp(1rem,6vh,5rem) auto 0;max-width:23rem;text-align:center}
-.scene{display:block;width:clamp(9rem,28vh,14rem);margin:auto}
-h1{font-size:1rem;font-weight:500;color:var(--muted);margin:1.5rem 0 .25rem}
-output{display:block;font-weight:650;font-size:clamp(2.5rem,10vw,3.4rem);line-height:1.1;letter-spacing:-.05em}
+main{margin:clamp(.5rem,2vh,2rem) auto 0;max-width:23rem;text-align:center}
+.scene{display:block;width:clamp(7rem,19vh,11rem);margin:auto}
+h1{font-size:1rem;font-weight:500;color:var(--muted);margin:.6rem 0 .25rem}
+output{display:block;font-weight:650;font-size:clamp(1.55rem,6vw,2.1rem);line-height:1.1;letter-spacing:-.05em}
 button{margin:1.75rem 0 1rem;background:var(--accent);color:var(--button-text);
   justify-content:center;gap:.65rem;border:0;border-radius:1rem;padding:1.05rem;
   font:inherit;font-weight:650;width:100%;cursor:pointer}
@@ -40,6 +40,25 @@ p{font-size:.925rem;color:var(--muted);margin:0 auto 1.6rem;max-width:36ch}
 footer{border-top:1px solid var(--line);padding-top:1rem}
 :focus-visible{outline:3px solid var(--accent);outline-offset:4px}
 @media(max-height:620px){.scene{width:7rem}h1{margin-top:.75rem}button{margin-top:1rem}}
+main{overflow-wrap:anywhere}
+nav,.row{display:flex;flex-wrap:wrap;gap:.4rem}
+.row>*{flex:1;min-width:0}
+input,select,summary,.small{font:inherit;color:inherit;border-radius:.75rem;padding:.65rem;border:1px solid var(--line);background:var(--paper);min-height:44px;width:100%;margin:.2rem 0}
+summary,.small{cursor:pointer;color:var(--accent);font-weight:600}
+summary{border:0}
+.small:hover,summary:hover{background:var(--line)}
+.quick{font-size:.92rem;margin-top:.5rem}
+details{margin:.35rem auto}
+label{display:block;margin:.65rem 0;text-align:left}
+input[type=checkbox]{min-height:auto;width:1.1rem;height:1.1rem;accent-color:var(--accent);vertical-align:middle}
+hr{border:0;border-top:1px solid var(--line)}
+p{margin:.5rem auto}
+form button{margin:.8rem 0}
+small{display:block;color:var(--muted);margin:.45rem 0;font-size:.89rem}
+.accent{color:var(--accent);font-weight:600}
+footer{margin-top:1rem}
+.copy{display:none}
+.copy.ready{display:block}
 </style>
 </head>
 <body>
@@ -52,6 +71,9 @@ footer{border-top:1px solid var(--line);padding-top:1rem}
 </nav>
 </header>
 <main>
+{{if .Profiles}}<nav aria-label="{{.Profile}}">{{range .Profiles}}
+<a href="/profiles/{{.ID}}?lang={{$.Lang}}&amp;theme={{$.Theme}}" {{if eq .ID $.Config.ID}}aria-current="page"{{end}}>{{.Name}}</a>
+{{end}}</nav>{{end}}
 <svg class="scene" viewBox="0 0 220 192" aria-hidden="true">
 <defs>
  <clipPath id="sky"><circle cx="110" cy="96" r="95"/></clipPath>
@@ -75,8 +97,12 @@ footer{border-top:1px solid var(--line);padding-top:1rem}
 <path fill="{{if .Active}}#125b53{{else}}#152e4b{{end}}" d="M0 95C80 104 98 168 220 116V192H0"/>
 <path stroke="#cfede3" stroke-width="2" stroke-linecap="round" fill="none" opacity=".75" d="M84 149h38m9 0h9m-39 9h30m-46 8h24"/>
 </g></svg>
-<h1>{{.Title}}</h1>
+<h1>{{.Profile}} · {{.Config.Name}}</h1>
 <output>{{if .Active}}{{.On}}{{else}}{{.Off}}{{end}}</output>
+<p>{{if .Active}}{{.Allowed}}{{else}}{{.Paused}}{{end}}</p>
+<small class="accent">{{index .Reasons .Status.Reason}}</small>
+{{if .Status.Until}}<small>{{.Until}} {{.Status.Until.Format "02/01 15:04 MST"}} · <span id="left">{{.Minutes}}</span> {{.Left}}</small>{{end}}
+{{if ne .Status.Reason "error"}}
 <form method="post">
 <input type="hidden" name="csrf" value="{{.Token}}">
 <button name="state" value="{{if .Active}}off{{else}}on{{end}}">
@@ -85,11 +111,103 @@ footer{border-top:1px solid var(--line);padding-top:1rem}
 {{if .Active}}{{.Disable}}{{else}}{{.Enable}}{{end}}
 </button>
 </form>
-<p>{{.Note}}</p>
+{{if or (eq .Status.Reason "manual") (eq .Status.Reason "temporary")}}
+<form method="post"><input type="hidden" name="csrf" value="{{.Token}}">
+<button class="small" name="action" value="cancel">{{.Cancel}}</button></form>
+{{end}}
+<form method="post" class="quick">
+<input type="hidden" name="csrf" value="{{.Token}}">
+<select name="state" aria-label="{{.Timing}}">
+<option value="off" {{if .Active}}selected{{end}}>{{.PauseFor}}</option>
+<option value="on" {{if not .Active}}selected{{end}}>{{.AllowFor}}</option>
+</select>
+<div class="row">
+<button class="small" name="period" value="15">15 min</button>
+<button class="small" name="period" value="30">30 min</button>
+<button class="small" name="period" value="60">1 h</button>
+<button class="small" name="period" value="120">2 h</button>
+</div>
+<details><summary>{{.Timing}}</summary>
+<div class="row">
+<button class="small" name="period" value="240">4 h</button>
+<button class="small" name="period" value="480">8 h</button>
+</div>
+<button class="small" name="period" value="tomorrow">{{.Tomorrow}}</button>
+<label>{{.Until}} · {{.Status.Zone}}<input type="datetime-local" name="end"></label>
+<button class="small" name="period" value="custom">{{.Custom}}</button>
+</details>
+</form>
+<small>{{.Next}} · {{if .Status.Next}}{{.Status.Next.Format "02/01 15:04 MST"}}{{else}}{{.None}}{{end}}</small>
+<hr>
+<details id="weekly"><summary>{{.Weekly}}</summary>
+<form method="post">
+<input type="hidden" name="csrf" value="{{.Token}}">
+<label>{{.NameLabel}}<input name="name" value="{{.Config.Name}}" maxlength="80" required></label>
+<label>{{.ZoneLabel}}<input name="zone" value="{{.Config.Schedule.Zone}}" placeholder="America/Sao_Paulo" required></label>
+<label><input type="checkbox" name="default" {{if .Config.Default}}checked{{end}}> {{.DefaultLabel}}</label>
+<label><input type="checkbox" name="enabled" {{if .Config.Schedule.Enabled}}checked{{end}}> {{.Enabled}}</label>
+<p>{{.Help}}</p>
+{{range $i,$day:=.Days}}
+<label>{{$day}}<input name="day" maxlength="256" placeholder="09:00-12:00,14:00-18:00" value="{{index $.Config.Schedule.Days $i}}"></label>
+{{end}}
+<div class="copy">
+<label>{{.Copy}}
+<select id="from">{{range $i,$day:=.Days}}<option value="{{$i}}">{{$day}}</option>{{end}}</select></label>
+<div class="row"><select id="to" aria-label="{{.Copy}}">
+<option value="week">{{.Workdays}}</option><option value="end">{{.Weekend}}</option>
+{{range $i,$day:=.Days}}<option value="{{$i}}">{{$day}}</option>{{end}}
+</select>
+<button type="button" class="small" id="copy">{{.Copy}}</button></div>
+</div>
+<button name="action" value="schedule">{{.Save}}</button>
+</form>
+</details>
+{{end}}
+<small>{{.Note}}</small>
 <footer><nav aria-label="{{.ThemeLabel}}">
 <a href="?lang={{.Lang}}&amp;theme=auto" {{if eq .Theme "auto"}}aria-current="page"{{end}}>{{.Auto}}</a>
 <a href="?lang={{.Lang}}&amp;theme=light" {{if eq .Theme "light"}}aria-current="page"{{end}}>{{.Light}}</a>
 <a href="?lang={{.Lang}}&amp;theme=dark" {{if eq .Theme "dark"}}aria-current="page"{{end}}>{{.Dark}}</a>
 </nav></footer>
 </main>
+<script nonce="{{.Nonce}}">
+const copy = document.querySelector('#copy');
+if (copy) {
+  document.querySelector('.copy').classList.add('ready');
+  copy.onclick = () => {
+    const days = document.querySelectorAll('input[name=day]');
+    const from = document.querySelector('#from').value;
+    const to = document.querySelector('#to').value;
+    const targets = to === 'week' ? [0,1,2,3,4] : to === 'end' ? [5,6] : [Number(to)];
+    for (const i of targets) days[i].value = days[from].value;
+    days[targets[0]].focus();
+  };
+}
+const started = Date.now();
+const remaining = {{.Status.Remaining}};
+const boundary = {{.BoundaryMS}};
+const editing = () => document.querySelector('details[open]');
+function refresh() {
+  if (editing() || document.hidden) return;
+  const left = remaining - (Date.now() - started) / 1000;
+  if (remaining) document.querySelector('#left').textContent = Math.max(0, Math.ceil(left/60));
+  if ((remaining && left <= 0) || (boundary && Date.now() - started >= boundary + 1200)) location.reload();
+}
+setInterval(refresh, 5000);
+addEventListener('pageshow', e => {if (e.persisted) location.reload()});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !editing() && Date.now() - started > 15000) location.reload();
+});
+try {
+  const url = new URL(location.href);
+  let redirect = false;
+  for (const key of ['lang','theme']) {
+    const stored = localStorage.getItem(key);
+    const valid = key === "lang" ? ["pt","en"] : ["auto","dark","light"];
+    if (valid.includes(url.searchParams.get(key))) localStorage.setItem(key,url.searchParams.get(key));
+    else if (valid.includes(stored)) { url.searchParams.set(key,stored); redirect = true; }
+  }
+  if (redirect) location.replace(url);
+} catch {}
+</script>
 </body></html>

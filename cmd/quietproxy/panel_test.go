@@ -33,7 +33,7 @@ func TestPanel(t *testing.T) {
 	request("GET", "bad", "", "", "", 401)
 	page := request("GET", "test", "", "", "", 200)
 	match := regexp.MustCompile(`name="csrf" value="([^"]+)"`).FindStringSubmatch(page)
-	if match == nil || !strings.Contains(page, "Pausado") {
+	if match == nil || !strings.Contains(page, "Conexões pausadas") {
 		t.Fatal(page)
 	}
 	token := match[1]
@@ -58,9 +58,9 @@ func TestPresentation(t *testing.T) {
 	var g gate
 	h := panel(&g, credentials("admin", "test"))
 	for _, tc := range []struct{ query, lang, theme, action string }{
-		{"lang=pt&theme=dark", "pt", "dark", "Retomar proxy"},
-		{"lang=en&theme=light", "en", "light", "Resume proxy"},
-		{"lang=xx&theme=invalid", "en", "auto", "Resume proxy"},
+		{"lang=pt&theme=dark", "pt", "dark", "Permitir conexão"},
+		{"lang=en&theme=light", "en", "light", "Allow connection"},
+		{"lang=xx&theme=invalid", "en", "auto", "Allow connection"},
 	} {
 		path := "/?" + tc.query
 		get := httptest.NewRequest("GET", path, nil)

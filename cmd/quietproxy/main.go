@@ -26,6 +26,9 @@ func main() {
 }
 
 func run() error {
+	if _, err := frameOrigin(); err != nil {
+		return err
+	}
 	auth, err := readAuth()
 	if err != nil {
 		return err
@@ -35,13 +38,13 @@ func run() error {
 		return errors.New("configure ADMIN_TLS_CERT and ADMIN_TLS_KEY together")
 	}
 	adminAddr := address("ADMIN_ADDR", "9090")
-	pairs, err := bindings(adminAddr, address("CHAT_ADDR", "5222"), address("MEDIA_ADDR", "7777"), os.Getenv("EXTRA_PROFILES"))
-	if err != nil {
-		return err
-	}
-	s := &service{auth: auth, dir: os.Getenv("DATA_DIR"), profiles: map[string]*profile{}}
+	s := &service{auth: auth, dir: os.Getenv("DATA_DIR"), profiles: map[string]*profile{}, admin: adminAddr, chat: address("CHAT_ADDR", "5222"), media: address("MEDIA_ADDR", "7777"), extra: os.Getenv("EXTRA_PROFILES"), failures: make(chan error, 65)}
 	if s.dir == "" {
 		s.dir = "data"
+	}
+	pairs, err := s.startupPairs()
+	if err != nil {
+		return err
 	}
 	for _, b := range pairs {
 		s.ids = append(s.ids, b.id)
@@ -74,12 +77,12 @@ func run() error {
 	}
 	defer s.stop()
 	server := &http.Server{Handler: s.handler(), ReadTimeout: 5 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384}
-	failures := make(chan error, len(listeners)+1)
+	failures := s.failures
 	s.tick()
 	for _, b := range listeners {
 		defer b.Close()
-		go func() { failures <- b.gate.serve(b.Listener, b.route) }()
 	}
+	s.start(listeners)
 	go func() {
 		if cert != "" {
 			failures <- server.ServeTLS(admin, cert, key)

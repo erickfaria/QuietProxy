@@ -21,11 +21,11 @@ type labels struct {
 var languages = map[string]labels{
 	"pt": {
 		On: "Conexões permitidas", Off: "Conexões pausadas", Enable: "Permitir conexão", Disable: "Pausar conexão",
-		Allowed: "O proxy está permitindo o tráfego deste perfil.", Paused: "O proxy está interrompendo o tráfego deste perfil.",
+		Allowed: "O proxy está permitindo o tráfego deste perfil.", Paused: "O proxy cortou as conexões deste perfil. Novas conexões ficam pausadas até a próxima liberação.",
 		Note:  "Os apps ainda podem se conectar diretamente.",
 		Light: "Claro", Dark: "Escuro", Auto: "Sistema", ThemeLabel: "Tema",
 		Profile: "Perfil", Timing: "Mais opções", PauseFor: "Pausar por", AllowFor: "Permitir por", Tomorrow: "Até amanhã", Custom: "Até a data e hora escolhidas", Cancel: "Voltar ao modo automático", Until: "Até", Next: "Próxima mudança automática", None: "Nenhuma", Left: "min restantes",
-		Weekly: "Programação semanal", Enabled: "Usar programação semanal", ZoneLabel: "Fuso horário IANA", DefaultLabel: "Permitir por padrão sem programação", NameLabel: "Nome do perfil",
+		Weekly: "Programação semanal", Enabled: "Usar programação semanal", ZoneLabel: "Fuso personalizado (opcional)", DefaultLabel: "Permitir por padrão sem programação", NameLabel: "Nome do perfil",
 		Help: "Horários permitidos. Deixe em branco para pausar ou use 00:00-24:00 para o dia inteiro. Separe períodos com vírgulas. 22:00-02:00 continua no dia seguinte.",
 		Copy: "Copiar horários", Workdays: "Dias úteis", Weekend: "Fim de semana", Save: "Salvar programação",
 		Days:    []string{"Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"},
@@ -34,11 +34,11 @@ var languages = map[string]labels{
 	},
 	"en": {
 		On: "Connections allowed", Off: "Connections paused", Enable: "Allow connection", Disable: "Pause connection",
-		Allowed: "The proxy is allowing traffic for this profile.", Paused: "The proxy is stopping traffic for this profile.",
+		Allowed: "The proxy is allowing traffic for this profile.", Paused: "The proxy closed this profile’s connections. New connections will wait until forwarding is allowed again.",
 		Note:  "Apps may still connect directly.",
 		Light: "Light", Dark: "Dark", Auto: "System", ThemeLabel: "Theme",
 		Profile: "Profile", Timing: "More options", PauseFor: "Pause for", AllowFor: "Allow for", Tomorrow: "Until tomorrow", Custom: "Until selected date and time", Cancel: "Return to automatic mode", Until: "Until", Next: "Next automatic change", None: "None", Left: "min left",
-		Weekly: "Weekly schedule", Enabled: "Use weekly schedule", ZoneLabel: "IANA time zone", DefaultLabel: "Allow by default without a schedule", NameLabel: "Profile name",
+		Weekly: "Weekly schedule", Enabled: "Use weekly schedule", ZoneLabel: "Custom time zone (optional)", DefaultLabel: "Allow by default without a schedule", NameLabel: "Profile name",
 		Help: "Allowed hours. Leave blank to pause or enter 00:00-24:00 for all day. Separate ranges with commas. 22:00-02:00 continues into the next day.",
 		Copy: "Copy hours", Workdays: "Weekdays", Weekend: "Weekend", Save: "Save schedule",
 		Days:    []string{"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"},
@@ -48,6 +48,10 @@ var languages = map[string]labels{
 }
 
 type display struct {
+	householdLabels
+	Admin, Compact bool
+	HostName       string
+	LocalClock     string
 	labels
 	Lang, Token, Theme, Nonce string
 	Active                    bool
@@ -72,7 +76,11 @@ func (p *profile) form(f url.Values) error {
 				c.DateFormat = "DD-MM-YYYY"
 			}
 			c.Default = f.Has("default")
-			c.Schedule = schedule{f.Has("enabled"), f.Get("zone"), f["day"]}
+			zone := strings.TrimSpace(f.Get("zone"))
+			if zone == "" {
+				zone = "Local"
+			}
+			c.Schedule = schedule{f.Has("enabled"), zone, f["day"]}
 			return nil
 		})
 	case "":

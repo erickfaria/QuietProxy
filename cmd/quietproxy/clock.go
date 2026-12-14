@@ -35,5 +35,9 @@ func (c config) zone() string {
 }
 
 func zoneLabel(t time.Time) string {
-	return fmt.Sprintf("%s (UTC%s)", t.Format("MST"), t.Format("-07:00"))
+	name := t.Format("MST")
+	if name == "" || name[0] == '+' || name[0] == '-' || name == "UTC" {
+		return "UTC" + t.Format("-07:00")
+	}
+	return fmt.Sprintf("%s (UTC%s)", name, t.Format("-07:00"))
 }

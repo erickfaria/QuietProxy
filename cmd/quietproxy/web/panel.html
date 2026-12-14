@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{if .Active}}{{.On}}{{else}}{{.Off}}{{end}} · QuietProxy</title>
+{{if .Compact}}<meta http-equiv="refresh" content="30">{{end}}
+<title>{{if .Compact}}{{.Home}}{{else}}{{if .Active}}{{.On}}{{else}}{{.Off}}{{end}}{{end}} · QuietProxy</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:light dark}
@@ -59,8 +60,33 @@ small{display:block;color:var(--muted);margin:.45rem 0;font-size:.89rem}
 footer{margin-top:1rem}
 .copy{display:none}
 .copy.ready{display:block}
+.directory{display:grid;gap:.35rem}
+.directory a{display:grid;grid-template-columns:1fr auto;gap:.25rem;text-align:left;border-radius:.8rem;padding:.6rem .75rem;border:1px solid var(--line)}
+.directory a:hover{border-color:var(--accent);text-decoration:none}
+.directory small{grid-column:1/-1;font-size:.8rem;margin:0;font-weight:400}
+.directory b{color:var(--ink);overflow-wrap:anywhere}
+.directory span{color:var(--accent);font-size:.84rem}
+.directory .muted{color:var(--muted)}
+.compact{padding:.65rem}
+.compact main{max-width:none;margin:0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:.45rem;text-align:left}
+dd{margin:0;text-align:right;font-weight:600}
+pre{overflow:auto;text-align:left;line-height:1.6;background:var(--line);padding:.7rem;border-radius:.65rem}
+details[open]{padding-bottom:.7rem}
+@media(max-width:360px){.directory a{grid-template-columns:1fr}.row .small{padding:.4rem}}
 </style>
 </head>
+{{define "directory"}}
+<nav class="directory" aria-label="{{.Home}}">{{range .Profiles}}
+<a href="/profiles/{{.ID}}?lang={{$.Lang}}&amp;theme={{$.Theme}}" {{if $.Compact}}target="_blank" rel="noopener noreferrer"{{else if eq .ID $.Config.ID}}aria-current="page"{{end}}>
+<b>{{.Name}}</b>
+{{if eq .State "active"}}<span>{{$.On}}</span>{{else}}<span class="muted">{{$.Off}}</span>{{end}}
+<small>{{if .Connections}}{{$.Connected}} · {{.Connections}}{{else}}{{$.Idle}}{{end}} · {{index $.Reasons .Reason}}</small>
+</a>{{end}}</nav>
+{{end}}
+{{if .Compact}}
+<body class="compact"><main>{{template "directory" .}}</main>
+{{else}}
 <body>
 <header>
 <strong><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
@@ -71,9 +97,15 @@ footer{margin-top:1rem}
 </nav>
 </header>
 <main>
-{{if .Profiles}}<nav aria-label="{{.Profile}}">{{range .Profiles}}
-<a href="/profiles/{{.ID}}?lang={{$.Lang}}&amp;theme={{$.Theme}}" {{if eq .ID $.Config.ID}}aria-current="page"{{end}}>{{.Name}}</a>
-{{end}}</nav>{{end}}
+<details id="house"><summary>{{.Home}} · {{len .Profiles}}</summary>
+{{template "directory" .}}
+<a href="/widget?lang={{.Lang}}&amp;theme={{.Theme}}">{{.Widget}} ↗</a>
+</details>
+{{if .Admin}}<details><summary>＋ {{.Create}}</summary>
+<form method="post"><input type="hidden" name="csrf" value="{{.Token}}">
+<label>{{.NameLabel}}<input name="name" required maxlength="80" autocomplete="off"></label>
+<button name="action" value="create">{{.Create}}</button>
+</form></details>{{end}}
 <svg class="scene" viewBox="0 0 220 192" aria-hidden="true">
 <defs>
  <clipPath id="sky"><circle cx="110" cy="96" r="95"/></clipPath>
@@ -96,12 +128,24 @@ footer{margin-top:1rem}
 <path fill="{{if .Active}}#34867d{{else}}#303f70{{end}}" d="M0 129Q54 88 92 108C139 128 154 67 220 91V192H0"/>
 <path fill="{{if .Active}}#125b53{{else}}#152e4b{{end}}" d="M0 95C80 104 98 168 220 116V192H0"/>
 <path stroke="#cfede3" stroke-width="2" stroke-linecap="round" fill="none" opacity=".75" d="M84 149h38m9 0h9m-39 9h30m-46 8h24"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+{{if .Active}}
+<path d="M9 116C65 97 58 129 110 118S162 103 213 116" stroke="#073638" stroke-width="15"/>
+<path d="M9 114C65 95 58 127 110 116S162 101 213 114" stroke="#d3f5df" stroke-width="8"/>
+<g transform="rotate(-11 110 116)"><rect x="86" y="103" width="48" height="26" rx="8" fill="#103d40"/>
+<path stroke="#83e7b7" stroke-width="4" d="M103 116l5 5 9-10"/></g>
+{{else}}
+<path stroke="#0e223b" stroke-width="17" d="M10 122Q38 95 76 113M144 113Q184 95 210 122"/>
+<path stroke="#b6c7e6" stroke-width="10" d="M10 120Q38 93 76 111M144 111Q184 93 210 120"/>
+<path stroke="#ffca8c" stroke-width="4" d="M78 109l9-2 6 6m-16 1 8 7 8-1m49-11-9-2-6 6m16 1-8 7-8-1"/>
+<path stroke="#ffebbe" stroke-width="4" d="M110 97V86m-11 14-6-8m28 8 6-8m-17 38v7"/>
+{{end}}</g>
 </g></svg>
 <h1>{{.Profile}} · {{.Config.Name}}</h1>
 <output>{{if .Active}}{{.On}}{{else}}{{.Off}}{{end}}</output>
 <p>{{if .Active}}{{.Allowed}}{{else}}{{.Paused}}{{end}}</p>
 <small class="accent">{{index .Reasons .Status.Reason}}</small>
-{{if .Status.Until}}<small>{{.Until}} {{.Status.Until.Format "02/01 15:04 MST"}} · <span id="left">{{.Minutes}}</span> {{.Left}}</small>{{end}}
+{{if .Status.Until}}<small>{{.Until}} {{.Date .Status.Until}} · {{.ZoneText}} · <span id="left">{{.Minutes}}</span> {{.Left}}</small>{{end}}
 {{if ne .Status.Reason "error"}}
 <form method="post">
 <input type="hidden" name="csrf" value="{{.Token}}">
@@ -133,17 +177,35 @@ footer{margin-top:1rem}
 <button class="small" name="period" value="480">8 h</button>
 </div>
 <button class="small" name="period" value="tomorrow">{{.Tomorrow}}</button>
-<label>{{.Until}} · {{.Status.Zone}}<input type="datetime-local" name="end"></label>
+<label>{{.Until}} · {{.ZoneText}}<input type="datetime-local" name="end"></label>
 <button class="small" name="period" value="custom">{{.Custom}}</button>
 </details>
 </form>
-<small>{{.Next}} · {{if .Status.Next}}{{.Status.Next.Format "02/01 15:04 MST"}}{{else}}{{.None}}{{end}}</small>
+<small>{{.Next}} · {{if .Status.Next}}{{.Date .Status.Next}} · {{.Status.Next.Format "MST"}}{{else}}{{.None}}{{end}}</small>
+<small>{{.Now}} · {{.Date .Status.Clock}} · {{.ZoneText}}</small>
 <hr>
+<details id="connection"><summary>{{.Details}}</summary>
+<dl><dt>{{.Host}}</dt><dd>{{.HostName}}</dd>
+<dt>{{.Chat}}</dt><dd>{{.Status.Chat}}</dd>
+<dt>{{.Media}}</dt><dd>{{.Status.Media}}</dd>
+<dt>{{.Connected}}</dt><dd>{{.Status.Connections}}</dd></dl>
+<small>{{.Example}}</small>
+{{if and .Config.Home .Admin}}<p>{{.Ports}}</p>
+<pre>services:
+  quietproxy:
+    ports:
+      - "${PROXY_IP:-127.0.0.1}:{{.Status.Chat}}:{{.Status.Chat}}"
+      - "${PROXY_IP:-127.0.0.1}:{{.Status.Media}}:{{.Status.Media}}"</pre>{{end}}
+<a href="/widget/{{.Config.ID}}?lang={{.Lang}}&amp;theme={{.Theme}}">{{.Selected}} ↗</a>
+</details>
 <details id="weekly"><summary>{{.Weekly}}</summary>
 <form method="post">
 <input type="hidden" name="csrf" value="{{.Token}}">
 <label>{{.NameLabel}}<input name="name" value="{{.Config.Name}}" maxlength="80" required></label>
-<label>{{.ZoneLabel}}<input name="zone" value="{{.Config.Schedule.Zone}}" placeholder="America/Sao_Paulo" required></label>
+<label>{{.DateLabel}}<select name="date_format">{{range .Formats}}<option {{if eq . $.Config.DateFormat}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+<small>{{.Server}} · {{.LocalClock}}</small>
+<label>{{.ZoneLabel}}<input name="zone" value="{{if ne .Config.Schedule.Zone "Local"}}{{.Config.Schedule.Zone}}{{end}}" placeholder="{{.Server}}" list="zones"></label>
+<datalist id="zones"><option value="America/Sao_Paulo"><option value="America/Manaus"><option value="America/Recife"><option value="Europe/Lisbon"><option value="UTC"></datalist>
 <label><input type="checkbox" name="default" {{if .Config.Default}}checked{{end}}> {{.DefaultLabel}}</label>
 <label><input type="checkbox" name="enabled" {{if .Config.Schedule.Enabled}}checked{{end}}> {{.Enabled}}</label>
 <p>{{.Help}}</p>
@@ -171,6 +233,10 @@ footer{margin-top:1rem}
 </nav></footer>
 </main>
 <script nonce="{{.Nonce}}">
+if (location.hash === "#connection") {
+  const section = document.querySelector('#connection');
+  if (section) section.open = true;
+}
 const copy = document.querySelector('#copy');
 if (copy) {
   document.querySelector('.copy').classList.add('ready');
@@ -186,17 +252,28 @@ if (copy) {
 const started = Date.now();
 const remaining = {{.Status.Remaining}};
 const boundary = {{.BoundaryMS}};
-const editing = () => document.querySelector('details[open]');
+const house = document.querySelector('#house');
+try {
+  if (sessionStorage.getItem('reopenHouse') === location.pathname) house.open = true;
+  sessionStorage.removeItem('reopenHouse');
+} catch {}
+const editing = () => document.querySelector('details[open]:not(#house),select:focus,input:focus');
+function reloadPanel() {
+  if (house.open) {
+    try { sessionStorage.setItem('reopenHouse', location.pathname); } catch {}
+  }
+  location.reload();
+}
 function refresh() {
   if (editing() || document.hidden) return;
   const left = remaining - (Date.now() - started) / 1000;
   if (remaining) document.querySelector('#left').textContent = Math.max(0, Math.ceil(left/60));
-  if ((remaining && left <= 0) || (boundary && Date.now() - started >= boundary + 1200)) location.reload();
+  if (Date.now() - started >= (house.open ? 30000 : 60000) || (remaining && left <= 0) || (boundary && Date.now() - started >= boundary + 1200)) reloadPanel();
 }
 setInterval(refresh, 5000);
 addEventListener('pageshow', e => {if (e.persisted) location.reload()});
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && !editing() && Date.now() - started > 15000) location.reload();
+  if (!document.hidden && !editing() && Date.now() - started > 15000) reloadPanel();
 });
 try {
   const url = new URL(location.href);
@@ -210,4 +287,4 @@ try {
   if (redirect) location.replace(url);
 } catch {}
 </script>
-</body></html>
+{{end}}</body></html>

@@ -7,8 +7,19 @@ services:
     security_opt: [no-new-privileges:true]
     volumes:
       - quietproxy-data:/data
+      - type: bind
+        source: /etc/localtime
+        target: /etc/localtime
+        read_only: true
+        bind:
+          create_host_path: false
     environment:
       DATA_DIR: /data
+      ADMIN_PORT: "${ADMIN_PORT:-9090}"
+      CHAT_PORT: "${CHAT_PORT:-5222}"
+      MEDIA_PORT: "${MEDIA_PORT:-7777}"
+      PROXY_HOST: "${PROXY_HOST:-}"
+      WIDGET_ORIGIN: "${WIDGET_ORIGIN:-}"
       EXTRA_PROFILES: "${EXTRA_PROFILES:-}"
       ADMIN_AUTH_ENABLED: "${ADMIN_AUTH_ENABLED:-true}"
       ADMIN_USERNAME: "${ADMIN_USERNAME-admin}"

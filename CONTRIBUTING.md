@@ -1,5 +1,9 @@
 # Contributing
 
+Submit changes in a pull request against `main`. The repository owner
+@erickfaria reviews external contributions across all paths. Please request
+another review after pushing changes to an approved pull request.
+
 Read AGENTS.md. Start a small feature branch, explain the use case, include
 local tests and update both UI languages. Use synthetic TCP peers for tests.
 Run gofmt, go vet ./... and go test -race ./... before submitting changes.

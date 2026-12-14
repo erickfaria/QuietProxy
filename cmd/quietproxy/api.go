@@ -138,7 +138,13 @@ func (p *profile) command(action string, r *http.Request) error {
 		if decode(r.Body, &req) != nil || req.Enabled == nil {
 			return badSchedule
 		}
-		return p.update(func(c *config) error { c.Schedule = schedule{*req.Enabled, req.Zone, req.Days}; return nil })
+		return p.update(func(c *config) error {
+			if c.DateFormat == "" {
+				c.DateFormat = "DD-MM-YYYY"
+			}
+			c.Schedule = schedule{*req.Enabled, req.Zone, req.Days}
+			return nil
+		})
 	}
 	return errors.New("invalid_action")
 }

@@ -81,6 +81,7 @@ func TestRecovery(t *testing.T) {
 	until := now.Add(time.Hour)
 	if err := p.update(func(c *config) error {
 		c.Name = "Test"
+		c.Schedule.Zone = "UTC"
 		c.Schedule.Enabled = true
 		c.Schedule.Days = []string{"09:00-12:00", "", "", "", "", "", ""}
 		c.Override = &override{false, &until}
@@ -180,5 +181,29 @@ func TestFaultIsLocal(t *testing.T) {
 	_, state := a.snapshot()
 	if state.Reason != "error" || state.State != "paused" {
 		t.Fatal(state)
+	}
+}
+
+func TestServerClockAndDates(t *testing.T) {
+	now := instant("2026-01-05T02:30:00Z")
+	p := openProfile("", "main", new(gate), func() time.Time { return now })
+	if p.week.zone != time.Local || p.cfg.Schedule.Zone != "Local" {
+		t.Fatal("expected server clock")
+	}
+	if p.cfg.format(now) != "05-01-2026 02:30" {
+		t.Fatal("default format")
+	}
+	c := p.cfg
+	c.Schedule.Zone = "UTC"
+	if c.zone() != "Local" {
+		t.Fatal("old empty default")
+	}
+	c.Schedule.Days[0] = "10:00-12:00"
+	if c.zone() != "UTC" {
+		t.Fatal("shifted user's existing schedule")
+	}
+	c.DateFormat = "MM/DD/YYYY"
+	if c.format(now) != "01/05/2026 02:30" {
+		t.Fatal("alternate format")
 	}
 }

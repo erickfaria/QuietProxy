@@ -38,7 +38,7 @@ func minute(s string) (int, error) {
 }
 
 func (s schedule) compile() (*week, error) {
-	if len(s.Days) != 7 || s.Zone == "" || s.Zone == "Local" || len(s.Zone) > 100 {
+	if len(s.Days) != 7 || s.Zone == "" || len(s.Zone) > 100 {
 		return nil, badSchedule
 	}
 	zone, err := time.LoadLocation(s.Zone)

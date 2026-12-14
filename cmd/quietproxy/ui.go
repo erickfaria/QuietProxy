@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -63,7 +64,13 @@ func (p *profile) form(f url.Values) error {
 		return p.update(clearHold)
 	case "schedule":
 		return p.update(func(c *config) error {
-			c.Name = f.Get("name")
+			c.Name = strings.TrimSpace(f.Get("name"))
+			if f.Has("date_format") {
+				c.DateFormat = f.Get("date_format")
+			}
+			if c.DateFormat == "" {
+				c.DateFormat = "DD-MM-YYYY"
+			}
 			c.Default = f.Has("default")
 			c.Schedule = schedule{f.Has("enabled"), f.Get("zone"), f["day"]}
 			return nil

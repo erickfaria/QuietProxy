@@ -15,12 +15,13 @@ import (
 )
 
 type config struct {
-	Version  int       `json:"version"`
-	ID       string    `json:"id"`
-	Name     string    `json:"name"`
-	Default  bool      `json:"default_allowed"`
-	Schedule schedule  `json:"schedule"`
-	Override *override `json:"override"`
+	DateFormat string    `json:"date_format,omitempty"`
+	Version    int       `json:"version"`
+	ID         string    `json:"id"`
+	Name       string    `json:"name"`
+	Default    bool      `json:"default_allowed"`
+	Schedule   schedule  `json:"schedule"`
+	Override   *override `json:"override"`
 }
 type profile struct {
 	mu       sync.Mutex
@@ -84,7 +85,7 @@ func atomicJSON(path string, v any) error {
 var unavailable = errors.New("profile_storage_error")
 
 func openProfile(dir, id string, g *gate, now func() time.Time) *profile {
-	initial := config{Version: 1, ID: id, Name: id, Schedule: schedule{Zone: "UTC", Days: make([]string, 7)}}
+	initial := config{Version: 1, ID: id, Name: id, Schedule: schedule{Zone: "Local", Days: make([]string, 7)}}
 	p := &profile{id: id, gate: g, now: now, cfg: initial}
 	p.week, _ = initial.Schedule.compile()
 	if dir != "" {
@@ -118,6 +119,10 @@ func (p *profile) install(c config, persist bool) error {
 	if o := c.Override; o != nil && o.Until != nil && (o.Until.IsZero() || o.Until.Year() > 9998) {
 		return errors.New("invalid_time")
 	}
+	if c.DateFormat != "" && layouts[c.DateFormat] == "" {
+		return errors.New("invalid_date_format")
+	}
+	c.Schedule.Zone = c.zone()
 	w, err := c.Schedule.compile()
 	if err != nil {
 		return err

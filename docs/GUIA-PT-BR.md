@@ -6,11 +6,15 @@ Escolha quando ficar disponível sem desligar a internet do celular.
 O painel indica se o proxy permite conexões daquele perfil. Chamadas,
 notificações, dispositivos vinculados e conexões diretas podem continuar.
 
-## Novidades em teste após a rc.1
+## Atualizar da rc.1
 
-Estas funções estão no código de desenvolvimento. O arquivo da rc.1 ainda
-não as inclui. Para testar a partir desta pasta, mantenha o .env e o nome
-do projeto e execute `docker compose up -d --build`. Faça um backup antes.
+Antes de iniciar a rc.2, faça um [backup local](RELEASE.md#local-backup-and-migration)
+com `export --include-accounts` para preservar também as contas. Proteja o
+arquivo, que contém hashes de senha. Guarde o .env e o Compose adicional.
+[Extraia a rc.2 em outra pasta](RELEASE.md#release-archive-without-git),
+copie os arquivos privados e mantenha o mesmo nome de projeto para usar
+o volume existente. Execute `docker compose up -d --build` e confira
+os perfis e horários. O Compose requer `/etc/localtime` no servidor.
 A rc.1 não lê todos os campos novos. Para voltar, use o backup anterior
 em um volume vazio.
 
@@ -70,7 +74,7 @@ Nunca inclua senhas na URL.
 
 ## Instalação
 
-**A [v1.0.0-rc.1](https://github.com/erickfaria/QuietProxy/releases/tag/v1.0.0-rc.1) é uma versão de teste.**
+**A [v1.0.0-rc.2](https://github.com/erickfaria/QuietProxy/releases/tag/v1.0.0-rc.2) é uma versão de teste.**
 Ainda falta validar esta versão no Raspberry Pi e no Android reais.
 Guarde a instalação anterior para poder voltar à beta 2. Uma decisão
 manual de permitir conexões agora continua valendo após reiniciar.

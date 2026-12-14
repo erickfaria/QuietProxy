@@ -58,7 +58,7 @@ Exactly seven strings, Monday through Sunday. Use comma-separated half-open
 ranges in local 24-hour time, up to 256 bytes per day. Start is inclusive,
 end exclusive. Overlaps form a union. Blank adds no range. Use 00:00-24:00
 for all day. A Sunday 22:00-02:00 includes Monday before 02:00.
-In the development build, `Local` uses the server time zone. You can also
+`Local` uses the server time zone. You can also
 supply an IANA name. The current profile clock includes its UTC offset.
 Port strings describe the configured pair. `connections` counts open upstream
 TCP streams at the time of the request. `scheduled` indicates whether the

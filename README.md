@@ -2,10 +2,9 @@
 
 **Be connected on your own terms.**
 
-This branch adds [named household profiles](docs/HOMELAB.md#profiles),
+This release adds [named household profiles](docs/HOMELAB.md#profiles),
 [compact widgets](docs/NETWORK.md#household-widget) and server-local schedules.
-These additions are unreleased. Build this checkout with
-`docker compose up -d --build` to try them. The rc.1 archive predates them.
+[Upgrading from rc.1?](docs/RELEASE.md#upgrade-from-rc1) Back up the volume first.
 
 [Português](docs/GUIA-PT-BR.md) · [Quick start](#quick-start) · [Upgrade from beta 2](docs/RELEASE.md#upgrade-from-beta-2) · [API](docs/API.md) · [Changelog](CHANGELOG.md)
 
@@ -17,7 +16,7 @@ QuietProxy is free, self-hosted software. One container runs the relay and a
 mobile-friendly panel in English and Portuguese. There are no ads, accounts
 with third parties, remote assets or telemetry.
 
-> **[v1.0.0-rc.1](https://github.com/erickfaria/QuietProxy/releases/tag/v1.0.0-rc.1) is a test release.**
+> **[v1.0.0-rc.2](https://github.com/erickfaria/QuietProxy/releases/tag/v1.0.0-rc.2) is a test release.**
 > Physical Raspberry Pi and Android checks are pending for this build.
 > Keep your previous installation for [rollback](docs/RELEASE.md#roll-back).
 > A manual choice now survives a restart.
@@ -56,7 +55,7 @@ Docker builds the application locally. The first build downloads the Go
 builder image. You do not need to install Go on the host.
 
 ```sh
-git clone --branch v1.0.0-rc.1 https://github.com/erickfaria/QuietProxy.git
+git clone --branch v1.0.0-rc.2 https://github.com/erickfaria/QuietProxy.git
 cd QuietProxy
 ./scripts/setup.sh
 docker compose ps

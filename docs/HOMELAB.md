@@ -2,7 +2,7 @@
 
 ## Profiles
 
-On this development build, choose **Create profile**, enter a unique name
+Choose **Create profile**, enter a unique name
 (up to 80 bytes) and submit. Administrators and trusted open-mode visitors
 can create profiles. A new profile starts paused. **Connection details**
 shows the host and ports. Set PROXY_HOST to the address reachable by

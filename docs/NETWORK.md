@@ -130,7 +130,7 @@ own route to the profile's relay ports.
 
 ## Household widget
 
-On the development build, open `/widget` or `/widget/home2` directly.
+Open `/widget` or `/widget/home2` directly.
 Add `?lang=pt&theme=dark` for Portuguese and dark mode. The read-only
 widget refreshes every 30 seconds. Selecting a profile opens its full
 controls in a separate tab. Access follows the viewer's normal permissions.

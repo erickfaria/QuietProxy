@@ -4,7 +4,7 @@
 
 ## Release archive without Git
 
-**v1.0.0-rc.1 is a test release.** Keep the beta 2 directory for rollback.
+**v1.0.0-rc.2 is a test release.** Keep your previous directory for rollback.
 The host needs curl, tar, Docker and Compose v2.
 Use a new directory and stop if any command fails. Keep the previous
 deployment intact.
@@ -13,9 +13,9 @@ deployment intact.
 (
   set -euC
   umask 077
-  mkdir quietproxy-v1
-  cd quietproxy-v1
-  curl -fL https://github.com/erickfaria/QuietProxy/archive/refs/tags/v1.0.0-rc.1.tar.gz > source.tar.gz
+  mkdir quietproxy-rc2
+  cd quietproxy-rc2
+  curl -fL https://github.com/erickfaria/QuietProxy/archive/refs/tags/v1.0.0-rc.2.tar.gz > source.tar.gz
   tar -xzf source.tar.gz --strip-components=1
 )
 ```
@@ -26,6 +26,20 @@ set a random administrator password of at least 24 characters, then run
 `docker compose up -d --build`. The first build downloads a pinned Go builder.
 No image registry, account or update check is needed at runtime.
 [Connect your device](HOMELAB.md#prepare-the-host).
+
+## Upgrade from rc.1
+
+1. Before changing versions, take a [local backup](#local-backup-and-migration)
+   with `export --include-accounts`. Protect the password hashes and save
+   your private deployment files separately.
+2. Follow steps 1 and 2 below to deploy rc.2 with the original project
+   name and volume. Ensure the Docker host has `/etc/localtime` for the
+   read-only time zone mount. Reopen the panel and check each schedule.
+   Configured schedules retain their zone. Empty, disabled schedules with
+   the old UTC default now follow the host clock.
+3. To roll back to rc.1, stop rc.2, use the previous source and restore
+   the pre-upgrade archive into an empty volume under a fresh project name.
+   The rc.1 reader rejects new fields. Keep the rc.2 volume intact.
 
 ## Upgrade from beta 2
 
@@ -44,12 +58,12 @@ No image registry, account or update check is needed at runtime.
 (
   set -euC
   umask 077
-  cat .env > ../quietproxy-v1/.env
+  cat .env > ../quietproxy-rc2/.env
   if [ -f compose.override.yaml ]; then
-    cat compose.override.yaml > ../quietproxy-v1/compose.override.yaml
+    cat compose.override.yaml > ../quietproxy-rc2/compose.override.yaml
   fi
 )
-cd ../quietproxy-v1
+cd ../quietproxy-rc2
 export COMPOSE_PROJECT_NAME=quietproxy
 docker compose config --quiet
 docker compose build
@@ -142,3 +156,9 @@ The race detector ran on AMD64. Both Linux targets compiled. Local Compose
 checks covered login on and off, a scoped account, restart, offline restore
 to a fresh volume and a beta 2 → rc.1 → beta 2 → rc.1 migration with private
 settings preserved. Real phone and Raspberry Pi results still refer to beta 2.
+
+
+For rc.2, the Go suite passed on AMD64 and emulated ARM64, with race
+checks on AMD64. Local tests covered profile creation, restart, the host
+clock in Docker and iframe restrictions in Chromium. Physical devices and
+a live Homepage installation remain unverified.

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.0.0-rc.2 (2026-12-14)
 
 - Create named household profiles from the panel. See each relay address,
   port pair, policy and current TCP count. Additional Docker ports require

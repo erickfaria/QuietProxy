@@ -25,17 +25,27 @@ may still receive notifications. There is no per-app selector.
 
 ## Try it locally
 
-Use a Linux host with Docker Engine and Compose v2. From the repository root,
-create a private configuration once (skip the first line if .env exists).
+On Linux with Docker Engine and Compose v2 running, open a terminal
+in the project directory and run:
 
 ```sh
-(umask 077; set -C; printf 'ADMIN_PASSWORD=%s\n' "$(openssl rand -hex 32)" > .env)
-docker compose up -d
+./scripts/setup.sh
 ```
 
-Open [the panel](http://127.0.0.1:9090/?lang=pt) and sign in as
-`admin` with the value after `ADMIN_PASSWORD=` in .env. English and Portuguese
-are available. Bookmark the URL in any dashboard without including credentials.
+The script creates a private .env file with a random password on first
+use. It builds and starts the container and prints the panel address.
+Running it again keeps your settings and rebuilds the app. A container
+recreation closes active sessions and starts paused.
+
+Open [the panel](http://127.0.0.1:9090/?lang=pt) on the host. Sign in
+as `admin` with the value after `ADMIN_PASSWORD=` in .env. To see the
+generated password in a private terminal, run `sed -n 's/^ADMIN_PASSWORD=//p' .env`.
+Keep the password out of screenshots and bookmarks.
+
+Choose English or Portuguese and a light, dark or system theme.
+Bookmark the resulting URL to keep your preferences without cookies.
+Once .env exists, `docker compose up -d` also works without the script.
+
 The first build needs the Go builder image. The final container runs offline
 until clients use the enabled relay.
 
@@ -45,6 +55,7 @@ in another tab. The panel stays up. Run `docker compose down` to remove
 the container and network. Your .env remains on the host.
 
 ## Private network trial
+
 
 By default all published ports use IPv4 loopback. For a phone, set
 `PROXY_IP` in .env to the **host's** reachable private VPN IPv4 address

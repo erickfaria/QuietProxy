@@ -30,6 +30,6 @@ else
 fi
 docker compose config --quiet
 docker compose up --build -d
-echo 'Panel address (HTTP):'
+echo 'Panel address:'
 docker compose port quietproxy 9090
 echo 'When authentication is enabled, use ADMIN_USERNAME (default admin) and ADMIN_PASSWORD from .env.'

@@ -20,3 +20,11 @@ pause (15/30/60/120/240 minutes or next local midnight), then schedule.
 Making a manual choice cancels an existing pause. Starting a pause replaces
 a hold. Recompute from persisted rules and expiry on restart. Show remaining
 time and the active rule. These features are pending.
+
+## Beta 2 field checks
+
+Repeat the local HTTP POST with Firefox on Android after a fresh load.
+Verify both login modes, a dashboard shortcut and status polling. Check
+LAN and VPN addresses independently, including IPv6 where supported.
+The automated origin tests simulate request headers. They do not establish
+how a specific phone, browser extension or gateway rewrites them.

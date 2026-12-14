@@ -1,6 +1,6 @@
 # QuietProxy
 
-> **v0.1.0-beta.1 · In development**
+> **v0.1.0-beta.2 · In development**
 > For private testing. Real-device compatibility and direct fallback are still under evaluation.
 
 **Be connected on your own terms.**
@@ -57,12 +57,33 @@ Stop it to close existing sessions on both routes. Refresh for changes made
 in another tab. The panel stays up. Run `docker compose down` to remove
 the container and network. Your .env remains on the host.
 
+## Administration
+
+Authentication defaults to on. Existing beta 1 credentials continue to
+work. To use a different login, set `ADMIN_USERNAME` in .env. To open
+the panel and API without a login on a trusted network, set:
+
+```dotenv
+ADMIN_AUTH_ENABLED=false
+```
+
+No password is required in that mode. **Anyone who can reach the panel
+can control the proxy.** Form and API origin protections remain in force.
+Run `docker compose up -d` after editing .env. To restore authentication,
+set the flag to true and provide a random password of at least 24 characters.
+Invalid settings stop startup. Check `docker compose logs quietproxy` if
+the container restarts. See [.env.example](.env.example).
+
+- [Upgrade from beta 1](docs/RELEASE.md#upgrade-from-beta-1)
+- [LAN, VPN, HTTPS and Homepage](docs/NETWORK.md)
+- [Local control API and curl examples](docs/API.md)
+
 ## Private network trial
 
 Follow the [phone and Raspberry Pi trial](docs/HOMELAB.md) for step-by-step checks.
 
 By default all published ports use IPv4 loopback. For a phone, set
-`PROXY_IP` in .env to the **host's** reachable private VPN IPv4 address
+`PROXY_IP` in .env to the **host's** reachable private VPN address
 or a trusted LAN interface address. Keep the admin
 port on loopback or set ADMIN_IP to a private encrypted VPN interface.
 Reapply with `docker compose up -d`. See [security](SECURITY.md) before
@@ -71,7 +92,9 @@ if private routing and outbound access already work.
 
 | Compose setting | Default | Purpose |
 | --- | --- | --- |
-| ADMIN_PASSWORD | required | Random secret, at least 24 characters |
+| ADMIN_AUTH_ENABLED | true | Set exactly false to disable login |
+| ADMIN_USERNAME | admin | Basic username without a colon |
+| ADMIN_PASSWORD | required with auth | Random secret, at least 24 characters |
 | ADMIN_IP / ADMIN_PORT | 127.0.0.1 / 9090 | HTTP control |
 | PROXY_IP / CHAT_PORT | 127.0.0.1 / 5222 | Chat TCP, no outer TLS |
 | PROXY_IP / MEDIA_PORT | 127.0.0.1 / 7777 | Media TCP |
@@ -99,7 +122,7 @@ go run ./cmd/quietproxy
 ```
 
 For login, use the password exported in your shell. Native runs accept ADMIN_ADDR, CHAT_ADDR and MEDIA_ADDR as
-IPv4 host:port pairs, defaulting to the loopback endpoints above. Stop Compose
+IPv4 or bracketed IPv6 host:port pairs, defaulting to the loopback endpoints above. Stop Compose
 before using the same ports.
 
 [Architecture and limitations](docs/ARCHITECTURE.md) · [Validation plan](docs/ROADMAP.md)

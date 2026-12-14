@@ -12,7 +12,7 @@ delivery. A paused panel alone cannot prove the app is offline.
    to the Pi, run `ssh -N -L 19090:127.0.0.1:9090 user@pi`, substituting
    your SSH destination. While the tunnel is open, use
    [the panel](http://127.0.0.1:19090/?lang=pt) on that computer. Use
-   `admin` and the password stored in the Pi's .env file.
+   the configured credentials (default username `admin`) if login is enabled.
 3. In .env on the Pi, add `PROXY_IP=192.168.1.50`, substituting the Pi's
    actual private VPN or trusted LAN address. Run `docker compose up -d`
    and refresh the panel. The relay accepts anyone who can reach it.

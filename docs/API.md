@@ -42,7 +42,7 @@ curl -fsS -u admin -H "$control" -X DELETE "$p/override"
 Example status for a newly created profile
 
 ```json
-{"id":"main","name":"main","state":"paused","reason":"default","until":null,"remaining_seconds":0,"next_change":null,"timezone":"UTC"}
+{"id":"main","name":"main","state":"paused","reason":"default","until":null,"remaining_seconds":0,"next_change":null,"timezone":"Local","chat_port":"5222","media_port":"7777","connections":0,"scheduled":false,"clock":"2026-12-14T09:00:00-03:00"}
 ```
 
 `active` means forwarding allowed. Reasons are `manual`, `temporary`,
@@ -58,7 +58,12 @@ Exactly seven strings, Monday through Sunday. Use comma-separated half-open
 ranges in local 24-hour time, up to 256 bytes per day. Start is inclusive,
 end exclusive. Overlaps form a union. Blank adds no range. Use 00:00-24:00
 for all day. A Sunday 22:00-02:00 includes Monday before 02:00.
-The zone is an IANA name. Missing spring minutes are skipped and repeated
+In the development build, `Local` uses the server time zone. You can also
+supply an IANA name. The current profile clock includes its UTC offset.
+Port strings describe the configured pair. `connections` counts open upstream
+TCP streams at the time of the request. `scheduled` indicates whether the
+weekly schedule is enabled, even during an override. Legacy routes still
+return only state. Missing spring minutes are skipped and repeated
 fall minutes follow the same rules twice. The panel chooses the first future
 occurrence of an ambiguous custom time and rejects missing times.
 Tomorrow means the first minute of the next local date. Relative durations

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Create named household profiles from the panel. See each relay address,
+  port pair, policy and current TCP count. Additional Docker ports require
+  explicit publishing.
+- Follow server time for new and untouched schedules, retain configured
+  schedules and choose one of four date formats.
+- Show a cut cable during pauses and provide read-only household and
+  single-profile widgets with optional origin-restricted embedding.
+
 ## v1.0.0-rc.1 (2026-12-14)
 
 First release candidate for testing. Physical device validation is pending.

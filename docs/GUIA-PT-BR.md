@@ -6,6 +6,68 @@ Escolha quando ficar disponível sem desligar a internet do celular.
 O painel indica se o proxy permite conexões daquele perfil. Chamadas,
 notificações, dispositivos vinculados e conexões diretas podem continuar.
 
+## Novidades em teste após a rc.1
+
+Estas funções estão no código de desenvolvimento. O arquivo da rc.1 ainda
+não as inclui. Para testar a partir desta pasta, mantenha o .env e o nome
+do projeto e execute `docker compose up -d --build`. Faça um backup antes.
+A rc.1 não lê todos os campos novos. Para voltar, use o backup anterior
+em um volume vazio.
+
+### Criar um perfil
+
+1. Toque em **Criar perfil**, digite um nome e confirme. A opção aparece
+   para o administrador e em instalações sem login.
+2. Em **Dados de conexão**, veja o endereço e as portas. Se o servidor
+   do proxy usar outro endereço, configure `PROXY_HOST` no .env.
+3. No Docker, se as portas ainda não estiverem publicadas, mescle o trecho
+   exibido no `compose.override.yaml`. Preserve as portas existentes e use
+   `docker compose up -d`. A recriação interrompe as conexões por instantes.
+   Não repita o perfil criado pela tela em `EXTRA_PROFILES`.
+4. Configure o aparelho com o par indicado. O perfil começa pausado e tem
+   horários, pausas e permissões independentes. Para renomear, abra
+   **Programação semanal**. O endereço do perfil permanece igual.
+
+**Perfis da casa** mostra o estado e as conexões TCP abertas de cada perfil
+autorizado. Um aparelho pode abrir vários fluxos ou ficar ocioso. O número
+não informa se a pessoa está online.
+
+### Hora e data
+
+O Compose lê `/etc/localtime` do servidor em modo somente leitura.
+Perfis novos e agendas vazias desabilitadas no antigo padrão UTC seguem
+o servidor. Agendas preenchidas mantêm o fuso anterior. Para adotar o
+horário do servidor, apague o **Fuso personalizado** e salve. Confira
+**Agora** no painel. Se mudar o fuso do Linux, recrie o container.
+
+Em **Programação semanal**, escolha DD-MM-YYYY (padrão), DD/MM/YYYY,
+YYYY-MM-DD ou MM/DD/YYYY. O seletor nativo de data e hora segue o idioma
+do navegador. O horário escolhido é interpretado no fuso do perfil.
+
+### Widget para o Homepage
+
+Use `/widget?lang=pt` para a casa ou `/widget/home2?lang=pt` para um perfil.
+Para incorporar o widget, configure `WIDGET_ORIGIN=http://home.lan:3000`
+no .env com o endereço real do **Homepage**, sem barra no fim. Execute
+`docker compose up -d`. Exemplo para o `services.yaml`
+
+```yaml
+- Casa:
+    - QuietProxy:
+        href: http://192.168.1.93:8095/?lang=pt
+        widget:
+          type: iframe
+          name: quietproxy-casa
+          src: http://192.168.1.93:8095/widget?lang=pt
+          classes: h-60
+```
+
+O widget atualiza a cada 30 segundos. Toque em um perfil para abrir
+os controles. Use HTTPS nos dois serviços se o dashboard usar HTTPS.
+Se o navegador impedir a autenticação dentro do quadro, use o atalho
+direto ou o [Custom API](NETWORK.md#homepage-and-other-launchers).
+Nunca inclua senhas na URL.
+
 ## Instalação
 
 **A [v1.0.0-rc.1](https://github.com/erickfaria/QuietProxy/releases/tag/v1.0.0-rc.1) é uma versão de teste.**

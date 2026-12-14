@@ -21,7 +21,9 @@ combination before form validation. QuietProxy sets Referrer-Policy to same-orig
 so same-origin POSTs can retain Origin without sending referrers to other
 sites. Go still rejects cross-site Fetch Metadata and mismatched or null
 origins in the fallback check. Without either header, the form token or
-API control header remains mandatory. No permissive CORS or iframe embedding.
+API control header remains mandatory. No permissive CORS. The control panel always forbids framing. Only GET
+on /widget and /widget/{id} can opt into framing by a single trusted origin.
+The widget has no forms or control tokens. Keep WIDGET_ORIGIN empty when unused.
 
 If a POST fails, reload the page after upgrades or restarts to obtain a fresh
 token. Check whether browser privacy settings suppress Origin or a gateway
@@ -40,8 +42,9 @@ verification is performed by the relay.
 Basic authentication is checked on every request. There are no server sessions
 or logout cookies. Use separate browser profiles on shared devices. Changing
 a grant affects subsequent requests and does not undo actions already applied.
-Local users can change every policy of their assigned profiles. Only host
-operators can provision listeners or accounts. Forms carry a token bound to
+Local users can change every policy of their assigned profiles. With authentication enabled, only the administrator can create new
+profiles and listeners. Open mode grants creation to every visitor. Only
+host operators can provision accounts or publish additional Docker ports. Forms carry a token bound to
 the profile, username and process. Account checks use PBKDF2-HMAC-SHA256
 (600,000 iterations, independent random salts) with two simultaneous checks.
 A busy server can return 503. Do not expose it to untrusted clients.

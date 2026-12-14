@@ -127,3 +127,32 @@ from 127.0.0.1:19090 to 127.0.0.1:9090 on the server (adjust the published
 port). Connect first and bookmark http://127.0.0.1:19090/profiles/work
 on the client. This tunnels administration only. The app still needs its
 own route to the profile's relay ports.
+
+## Household widget
+
+On the development build, open `/widget` or `/widget/home2` directly.
+Add `?lang=pt&theme=dark` for Portuguese and dark mode. The read-only
+widget refreshes every 30 seconds. Selecting a profile opens its full
+controls in a separate tab. Access follows the viewer's normal permissions.
+
+For Homepage's built-in iframe widget, set the exact **dashboard origin**
+in QuietProxy's .env, e.g. `WIDGET_ORIGIN=http://home.lan:3000`, with no
+path, wildcard or trailing slash. Run `docker compose up -d`. In services.yaml
+use the following example, replacing the host with the actual relay panel.
+
+```yaml
+- Home:
+    - QuietProxy:
+        href: http://192.168.1.93:8095/
+        widget:
+          type: iframe
+          name: quietproxy-house
+          src: http://192.168.1.93:8095/widget
+          classes: h-60
+```
+
+The browser must be able to reach QuietProxy. Serve both over HTTPS when
+the dashboard uses HTTPS. If the browser blocks cross-site Basic login,
+open the panel directly or use the server-side Custom API example above.
+Never put credentials in an iframe URL. The control panel remains protected
+against embedding, even on the allowed dashboard.

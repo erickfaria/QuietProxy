@@ -43,7 +43,11 @@ Newly accepted sockets while off are closed. Bytes already sent cannot be
 recalled. Re-enabling creates a new context; clients must reconnect. Either
 EOF ends both directions (no half-close support). Limit: 64 sessions per profile,
 5 s dial, 200 s idle. SIGINT/SIGTERM drains HTTP for up to five seconds and
-closes relay sessions. The process binds all listeners before serving. Conflicting bindings abort startup.
+closes relay sessions. At startup the process binds all restored pairs before serving. Conflicting
+bindings abort startup. Creating a profile reserves both sockets under a
+registry lock, writes the paused profile and then starts its listeners.
+It never changes Docker port publishing. Per-gate atomic counters track
+established upstream streams without identifying clients.
 
 No UDP, call-specific handling or guarantee for voice/video, linked devices,
 push notifications, automatic fallback, media, delivery or network changes.
@@ -52,7 +56,10 @@ The proprietary client and service can change independently.
 ## Local policy
 
 Each configured pair gets its own gate. A profile mutex serializes edits,
-clock ticks and snapshots. A one-second ticker reads wall time anew to handle
+clock ticks and snapshots. The Linux Compose service mounts the host's /etc/localtime read-only.
+The server uses Go's Local location unless the schedule specifies an IANA
+override. Recreate the container if the host replaces its time zone file.
+A one-second ticker reads wall time anew to handle
 clock changes. Before any relay accepts traffic, the same evaluator discards
 expired exceptions and applies current policy. An in-memory weekly minute
 table uses embedded IANA rules. Next changes are computed on demand over

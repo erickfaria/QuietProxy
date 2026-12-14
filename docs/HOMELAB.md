@@ -2,6 +2,28 @@
 
 ## Profiles
 
+On this development build, choose **Create profile**, enter a unique name
+(up to 80 bytes) and submit. Administrators and trusted open-mode visitors
+can create profiles. A new profile starts paused. **Connection details**
+shows the host and ports. Set PROXY_HOST to the address reachable by
+phones if the default panel hostname is unsuitable. Use the same host
+and change only the pair of ports on each phone.
+
+QuietProxy tries home2 (5223 and 7778), home3 (5224 and 7779) and so on,
+skipping unavailable pairs. Names can change without changing the ID.
+**Docker users** must merge the displayed ports into compose.override.yaml
+and run `docker compose up -d` unless the selected pair is already published.
+Keep the host and internal port numbers identical for additional profiles.
+Do not add UI-created IDs to EXTRA_PROFILES. Native listeners start
+immediately. Back up the data volume and port mappings together.
+
+**Household profiles** lists only permitted profiles. Open TCP connections
+count current upstream streams. One client can open several. A client can
+also be idle, using another connection or reconnecting. This display cannot
+establish a person's presence.
+
+## Preconfigured profiles
+
 `main` always uses the original chat and media mappings. To add a profile,
 set `EXTRA_PROFILES=work:5223:7778` in .env. For multiple profiles use
 comma-separated entries, e.g. `work:5223:7778,maria:5224:7779`.
@@ -25,7 +47,7 @@ Run `docker compose config --quiet` and `docker compose up -d`. Adding
 ports recreates the container and interrupts all profiles briefly. Changing
 policy in the UI never requires recreation. Use the new **host** ports in
 the second app. Test both clients at once. Pausing one must leave the other
-connected. Removing the mappings and entry retires a profile but retains
+connected. For preconfigured profiles, removing the mappings and entry retires a profile but retains
 its files and grants. Never reuse IDs for another person without review.
 
 ## Local accounts

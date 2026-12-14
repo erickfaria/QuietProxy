@@ -19,7 +19,10 @@ stopped, after reviewing account grants and backups. No automatic uploads.
 The ordinary export excludes accounts but can reveal routines.
 
 CSRF secrets live in memory. The browser may retain Basic credentials, URLs
-and local language and theme settings. Clear site data to remove preferences.
+and local language and theme settings. The panel can temporarily remember
+the open household view in the browser tab. The widget and profile API
+show current connection counts and configured ports to authorized viewers.
+No per-connection identity or count history is saved. Clear site data to remove preferences.
 The panel sends referrer information only to the same origin. A dashboard
 with access can observe authorized profile names and state changes. Its
 retention policy is separate. No client list or traffic history is exposed.

@@ -2,6 +2,11 @@
 
 **Be connected on your own terms.**
 
+This branch adds [named household profiles](docs/HOMELAB.md#profiles),
+[compact widgets](docs/NETWORK.md#household-widget) and server-local schedules.
+These additions are unreleased. Build this checkout with
+`docker compose up -d --build` to try them. The rc.1 archive predates them.
+
 [Português](docs/GUIA-PT-BR.md) · [Quick start](#quick-start) · [Upgrade from beta 2](docs/RELEASE.md#upgrade-from-beta-2) · [API](docs/API.md) · [Changelog](CHANGELOG.md)
 
 I wanted to take a break from a few apps while keeping the rest of my phone
@@ -30,8 +35,9 @@ before admitting traffic. Use **Allow connection** or **Pause connection** for
 an indefinite decision, or pick a duration for a temporary one. Either action
 replaces the previous override. **Return to automatic mode** cancels it.
 
-Under **Weekly schedule**, name the profile and choose an IANA time zone
-(default UTC). Enter **allowed** hours, e.g. `09:00-12:00,14:00-18:00`.
+Choose **Create profile** to give someone independent controls. Under
+**Weekly schedule**, choose a date format and optionally an IANA time zone.
+The default follows the server's local clock. Enter **allowed** hours, e.g. `09:00-12:00,14:00-18:00`.
 Copy a day to another day, weekdays or the weekend. Edit text to change ranges
 and clear it to remove them. A blank day adds no hours, `00:00-24:00` adds all
 day and `22:00-02:00` carries into the next day, even if that day is blank.
@@ -104,6 +110,8 @@ Recreating the container interrupts relay sessions. See [.env.example](.env.exam
 | `ADMIN_IP` / `ADMIN_PORT` | `127.0.0.1` / `9090` | Web panel and API. |
 | `PROXY_IP` | `127.0.0.1` | Published address for both relay ports. |
 | `CHAT_PORT` / `MEDIA_PORT` | `5222` / `7777` | Host ports for chat and media. |
+| `PROXY_HOST` | Panel host | Address shown to users for relay setup. Does not change network bindings. |
+| `WIDGET_ORIGIN` | Empty | One exact HTTP(S) origin permitted to embed read-only widgets. |
 | `EXTRA_PROFILES` | Empty | Additional id:chat:media triples. Publish each pair separately. |
 
 Only set `ADMIN_AUTH_ENABLED=false` on a network you trust.

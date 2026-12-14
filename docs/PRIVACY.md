@@ -1,7 +1,7 @@
 # Privacy
 
 QuietProxy stores no traffic history. It forwards opaque bytes in memory,
-without parsing conversations, terminating TLS or requesting app credentials. No analytics, trackers, ads, remote assets or background probes.
+without parsing conversations, terminating relay TLS or requesting app credentials. No analytics, trackers, ads, remote assets or background probes.
 Technical startup and server errors can appear in local container logs.
 Protect those logs and limit retention on the host.
 

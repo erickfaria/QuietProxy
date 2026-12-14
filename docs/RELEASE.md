@@ -1,63 +1,72 @@
-# QuietProxy v0.1.0-beta.2
+# Beta 2 deployment
 
-**In development. No release or tag has been published for this candidate.**
+[Back to QuietProxy](../README.md) · [Changes](../CHANGELOG.md) · [Português](GUIA-PT-BR.md)
 
-See the [changelog](../CHANGELOG.md). The panel still reports forwarding
-policy only. A beta 1 user confirmed installation and panel access on
-Debian ARM64 and Android but encountered a form submission error.
-Real app forwarding and direct fallback remain unverified.
+This guide tracks `v0.1.0-beta.2` on `main`. The commands
+below use the current branch tip. Record its commit if you need to reproduce
+a test. They also work from a detached checkout of the beta 1 tag.
 
 ## Upgrade from beta 1
 
-From the original checkout, run `git status --short`. Preserve any local
-edits before switching revisions. Back up .env outside the checkout and
-keep any local Compose overrides. If you edited compose.yaml directly,
-compare it with the new file and move custom host bindings into .env or
-compose.override.yaml. Do not overwrite local settings.
+Run commands in the **original checkout** with the same Compose project name.
+Check for local edits first. If you customized `compose.yaml`, save your edits
+and move the relevant settings to `.env` or a private `compose.override.yaml`
+before proceeding. Never commit credentials.
 
 ```sh
+git status --short
+git rev-parse --short HEAD
 (umask 077; set -C; cat .env > ../quietproxy-beta1.env.backup)
 ```
 
-Select **one** way to obtain the new source. With a local Git bundle
-provided by the maintainer, place the bundle outside the checkout and run:
+Confirm the backup succeeded. If that filename already exists, use another
+name. Save local overrides separately. The upgrade keeps the existing
+username default, password, addresses and ports from `.env`. No database
+migration is needed. The service starts paused when recreated.
 
 ```sh
-git fetch ../QuietProxy-beta2.bundle refs/heads/feature/beta2-usability-security
+git fetch origin main
 git switch --detach FETCH_HEAD
-```
-
-After the official tag is published, the alternative is:
-
-```sh
-git fetch origin tag v0.1.0-beta.2
-git switch --detach v0.1.0-beta.2
-```
-
-Keep your current .env. In particular, leave ADMIN_IP, ADMIN_PORT,
-PROXY_IP and the chat and media ports unchanged. The default username is
-admin. Authentication stays enabled unless explicitly disabled.
-Run the following from the same directory with the original Compose project
-name. The new container starts paused and disconnects any existing sessions.
-
-```sh
+git rev-parse --short HEAD
 docker compose config --quiet
 docker compose up -d --build
 docker compose ps
 ```
 
-Reload the panel in the browser to obtain a new form token. Check both
-directions of the switch and confirm the API status matches. See
-[network settings](NETWORK.md) and [device checks](HOMELAB.md).
+Reload the panel at your usual URL so the browser receives a fresh form
+token. Check that it starts paused. Resume, pause and compare the panel with
+[GET /api/v1/status](API.md). If you changed authentication, use the new
+credentials or omit Basic authentication in open mode.
 
-To roll back, restore the original password configuration if needed, remove
-any beta 2 TLS override, switch back with `git switch --detach v0.1.0-beta.1`
-and run `docker compose up -d --build`. Beta 1 requires a password.
+## Roll back
 
-## Before publication
+Restore the original `.env` from your backup if you changed it. Beta 1
+requires a password and uses the username `admin`. Remove beta 2 TLS
+settings and use a secure tunnel if you previously relied on native HTTPS.
+Preserve any other private overrides.
 
-Run `./scripts/check.sh`, verify both auth modes, cross-origin rejection,
-HTTP and HTTPS, and the [API](API.md). Repeat the Android form test on
-the original LAN address with Firefox and check access through the VPN.
-Record unresolved device limitations. Review the source, licenses and
-artifacts before requesting publication approval.
+```sh
+git fetch origin tag v0.1.0-beta.1
+git switch --detach v0.1.0-beta.1
+docker compose up -d --build
+docker compose ps
+```
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| Container keeps restarting | Run `docker compose logs --tail=50 quietproxy`. Verify the password length, username and auth flag. If using TLS, check both certificate paths and permissions. |
+| Phone cannot reach the panel | A phone's loopback address points to the phone. Check the host's `ADMIN_IP`, published port and private route. See [network examples](NETWORK.md). |
+| Login returns 401 | Check `ADMIN_USERNAME` and `ADMIN_PASSWORD`. Clear cached Basic credentials or try a private window. |
+| Panel returns 403 | Reload after a restart. Check that the browser uses one origin and that a gateway preserves the Host and port. See [CSRF behavior](../SECURITY.md). |
+| API POST returns 403 | Include `X-QuietProxy-Control: 1`. Cross-origin browser scripts cannot control the relay. |
+| Status is paused but messages arrive | Test for direct connections and linked devices. Use the [device checklist](HOMELAB.md). A successful TCP handshake alone does not prove forwarding. |
+
+## Validation scope
+
+Beta 1 was installed on Debian ARM64 with Android panel access. Beta 2
+has automated tests for local HTTP origins, both authentication modes,
+API controls and TCP reconnection. Repeat the form test in Firefox on
+Android, the [dashboard integration](NETWORK.md#homepage-and-other-launchers)
+and the [device trial](HOMELAB.md) on the target hardware before relying on it.

@@ -1,131 +1,127 @@
 # QuietProxy
 
-> **v0.1.0-beta.2 · In development**
-> For private testing. Real-device compatibility and direct fallback are still under evaluation.
-
 **Be connected on your own terms.**
 
-I wanted to take a break from a few apps without taking my whole phone
-offline. I wanted to choose when to be reachable without changing my
-settings every time I needed a break.
+[Português](docs/GUIA-PT-BR.md) · [Quick start](#quick-start) · [Upgrade from beta 1](docs/RELEASE.md#upgrade-from-beta-1) · [API](docs/API.md) · [Changelog](CHANGELOG.md)
 
-I started QuietProxy to make it easier to set up a proxy of my own.
-The idea is simple. Configure a compatible app once, then pause or resume
-its traffic from a small web page whenever you want a little time away.
+I wanted to take a break from a few apps while keeping the rest of my phone
+online. I built QuietProxy so I could set up a proxy once and choose when to
+be reachable from a small web page.
 
-QuietProxy is free, open-source software you can run at home. There are
-no subscriptions, ads or tracking.
+QuietProxy is free, self-hosted software. One container runs the relay and a
+mobile-friendly panel in English and Portuguese. There are no ads, accounts
+with third parties, remote assets or telemetry.
 
-## What the switch does today
+> **Beta 2 is in development on `main`.** This build has one manual switch
+> for two fixed TCP routes, chat and media. Real app compatibility is still
+> under evaluation. Apps may bypass the proxy or continue to receive alerts.
 
-This beta has one switch for two fixed routes, chat and media.
-Pausing closes existing connections through the proxy and stops new ones.
-Resuming lets apps reconnect. Other apps keep using their usual connections.
+## What happens when you pause?
 
-**Compatibility with real apps is still unverified.** Only traffic that
-goes through QuietProxy is affected. Apps can connect directly, and you
-may still receive notifications. There is no per-app selector.
+| Panel state | Existing connections | New connections |
+| --- | --- | --- |
+| **Paused** | Both ends of each relay session close. | The proxy closes incoming sockets without forwarding. |
+| **Active** | Closed sessions stay closed. | Clients can reconnect through the proxy. |
 
-## Try it locally
+The panel remains available in both states. **Every restart starts paused.**
+The indicator reports the proxy's forwarding policy. It cannot tell whether
+an app is online. There is no app selector, schedule or timer in this build.
 
-On Linux with Docker Engine and Compose v2 running, open a terminal
-in the project directory and run:
+## Quick start
+
+Use Linux on AMD64 or ARM64 with Git, Docker Engine and Compose v2.
+Docker builds the application locally. The first build downloads the Go
+builder image. You do not need to install Go on the host.
 
 ```sh
+git clone https://github.com/erickfaria/QuietProxy.git
+cd QuietProxy
 ./scripts/setup.sh
+docker compose ps
 ```
 
-The script creates a private .env file with a random password on first
-use. It builds and starts the container and prints the panel address.
-Running it again keeps your settings and rebuilds the app. A container
-recreation closes active sessions and starts paused.
+1. The installer creates a private `.env` file if one does not exist.
+   In a private terminal, read the generated password with
+   `sed -n 's/^ADMIN_PASSWORD=//p' .env`.
+2. On the Docker host, open [the panel](http://127.0.0.1:9090/) and sign
+   in as `admin`. On a headless server, use the
+   [SSH tunnel instructions](docs/HOMELAB.md#prepare-the-host).
+3. Select **Resume proxy**, then **Pause proxy**. Refresh if another tab
+   changed the state. Bookmark your preferred language and theme.
 
-Open [the panel](http://127.0.0.1:9090/?lang=pt) on the host. Sign in
-as `admin` with the value after `ADMIN_PASSWORD=` in .env. To see the
-generated password in a private terminal, run `sed -n 's/^ADMIN_PASSWORD=//p' .env`.
-Keep the password out of screenshots and bookmarks.
+To verify the default installation from the host, run this after pausing.
+curl prompts for the password.
 
-Choose English or Portuguese and a light, dark or system theme.
-Bookmark the resulting URL to keep your preferences without cookies.
-Once .env exists, `docker compose up -d` also works without the script.
-
-The first build needs the Go builder image. The final container runs offline
-until clients use the enabled relay.
-
-Forwarding starts **off on every restart**. Enable it to allow new sessions.
-Stop it to close existing sessions on both routes. Refresh for changes made
-in another tab. The panel stays up. Run `docker compose down` to remove
-the container and network. Your .env remains on the host.
-
-## Administration
-
-Authentication defaults to on. Existing beta 1 credentials continue to
-work. To use a different login, set `ADMIN_USERNAME` in .env. To open
-the panel and API without a login on a trusted network, set:
-
-```dotenv
-ADMIN_AUTH_ENABLED=false
+```sh
+curl -fsS -u admin http://127.0.0.1:9090/api/v1/status
 ```
 
-No password is required in that mode. **Anyone who can reach the panel
-can control the proxy.** Form and API origin protections remain in force.
-Run `docker compose up -d` after editing .env. To restore authentication,
-set the flag to true and provide a random password of at least 24 characters.
-Invalid settings stop startup. Check `docker compose logs quietproxy` if
-the container restarts. See [.env.example](.env.example).
+The expected response is `{"state":"paused"}`. To stop the service and remove
+the container, run `docker compose down`. Your `.env` stays on the host.
 
-- [Upgrade from beta 1](docs/RELEASE.md#upgrade-from-beta-1)
-- [LAN, VPN, HTTPS and Homepage](docs/NETWORK.md)
-- [Local control API and curl examples](docs/API.md)
+## Connect a phone
 
-## Private network trial
+The default bindings only accept local access. To let a phone reach the relay
+while keeping administration local, set `PROXY_IP` in `.env` to the server's
+reachable private address. Run `docker compose up -d` and resume forwarding.
 
-Follow the [phone and Raspberry Pi trial](docs/HOMELAB.md) for step-by-step checks.
+In a compatible app, enter that address, chat port **5222** with outer proxy
+TLS disabled, and media port **7777**. Clients requiring the port 443 tunnel
+are unsupported. Renaming the port does not add TLS. Follow the
+[device trial](docs/HOMELAB.md) to check delivery, pauses and reconnection.
 
-By default all published ports use IPv4 loopback. For a phone, set
-`PROXY_IP` in .env to the **host's** reachable private VPN address
-or a trusted LAN interface address. Keep the admin
-port on loopback or set ADMIN_IP to a private encrypted VPN interface.
-Reapply with `docker compose up -d`. See [security](SECURITY.md) before
-changing addresses. No public port forwarding or DNS changes are required
-if private routing and outbound access already work.
+**Keep the relay private.** Anyone who can reach its ports can use the two
+routes. Chat forwarding sends IP and port metadata to the upstream server.
+Read [Privacy](docs/PRIVACY.md) and [Security](SECURITY.md) before changing
+the network bindings.
 
-| Compose setting | Default | Purpose |
+## Configuration
+
+Edit `.env` beside `compose.yaml`, then run `docker compose up -d`.
+Recreating the container interrupts relay sessions. See [.env.example](.env.example).
+
+| Setting | Default | Purpose |
 | --- | --- | --- |
-| ADMIN_AUTH_ENABLED | true | Set exactly false to disable login |
-| ADMIN_USERNAME | admin | Basic username without a colon |
-| ADMIN_PASSWORD | required with auth | Random secret, at least 24 characters |
-| ADMIN_IP / ADMIN_PORT | 127.0.0.1 / 9090 | HTTP control |
-| PROXY_IP / CHAT_PORT | 127.0.0.1 / 5222 | Chat TCP, no outer TLS |
-| PROXY_IP / MEDIA_PORT | 127.0.0.1 / 7777 | Media TCP |
+| `ADMIN_AUTH_ENABLED` | `true` | Protects the panel, API and health endpoint. |
+| `ADMIN_USERNAME` | `admin` | Local Basic username without a colon. |
+| `ADMIN_PASSWORD` | Generated by setup | Required with authentication. Use at least 24 random characters. |
+| `ADMIN_IP` / `ADMIN_PORT` | `127.0.0.1` / `9090` | Web panel and API. |
+| `PROXY_IP` | `127.0.0.1` | Published address for both relay ports. |
+| `CHAT_PORT` / `MEDIA_PORT` | `5222` / `7777` | Host ports for chat and media. |
 
-Use distinct host ports. In a compatible app’s proxy settings, try the
-proxy IP, explicit chat port 5222 with proxy TLS off, and media port 7777. Save once.
-If the client requires TLS or only accepts default port 443, this build
-does not implement that mode. Do not map chat to 443. Test with a spare
-device before relying on it. A port probe can complete a handshake even
-when forwarding is off.
+Only set `ADMIN_AUTH_ENABLED=false` on a network you trust.
+**Anyone who can reach the admin port can then control the proxy.**
+No password is needed in that mode. CSRF checks stay active. Plain HTTP
+does not encrypt credentials. Prefer HTTPS, SSH or an encrypted private VPN.
+
+## Guides
+
+| Goal | Guide |
+| --- | --- |
+| Upgrade, verify or roll back | [Beta 2 deployment](docs/RELEASE.md) |
+| Use LAN, VPN, local DNS, IPv6 or HTTPS | [Private networking](docs/NETWORK.md) |
+| Show status on a home dashboard | [Homepage and other launchers](docs/NETWORK.md#homepage-and-other-launchers) |
+| Check health or automate the switch | [HTTP API and curl examples](docs/API.md) |
+| Diagnose login, connection or form errors | [Troubleshooting](docs/RELEASE.md#troubleshooting) |
+| Understand the relay and upcoming work | [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) |
 
 ## Development
 
-The Go application and its tests live in `cmd/quietproxy/`. The embedded
-panel is in `cmd/quietproxy/web/`. See [beta release notes](docs/RELEASE.md)
-for the release checks in `scripts/check.sh`.
+The Go application and tests live in `cmd/quietproxy/`. The panel is embedded
+from `cmd/quietproxy/web/`. With Go 1.26, a C compiler for race tests and
+Docker Compose, run `./scripts/check.sh` to check formatting, run vet and
+race tests, build both Linux targets and validate Compose.
 
-With Go 1.26 and a local compiler for race tests:
+To run directly from source, stop any container using the same ports.
+Use a shell with OpenSSL installed.
 
 ```sh
-go test -race ./...
-go vet ./...
 export ADMIN_PASSWORD="$(openssl rand -hex 32)"
 go run ./cmd/quietproxy
 ```
 
-For login, use the password exported in your shell. Native runs accept ADMIN_ADDR, CHAT_ADDR and MEDIA_ADDR as
-IPv4 or bracketed IPv6 host:port pairs, defaulting to the loopback endpoints above. Stop Compose
-before using the same ports.
+The native process reads environment variables. It does not load `.env`.
+Use `ADMIN_ADDR`, `CHAT_ADDR` and `MEDIA_ADDR` for native bindings in
+`host:port` or `[IPv6]:port` form. Defaults match the loopback ports above.
 
-[Architecture and limitations](docs/ARCHITECTURE.md) · [Validation plan](docs/ROADMAP.md)
-· [Privacy](docs/PRIVACY.md) · [Contributing](CONTRIBUTING.md)
-
-Licensed under [AGPL-3.0-only](LICENSE).
+[Contributing](CONTRIBUTING.md) · [AGPL-3.0-only](LICENSE)

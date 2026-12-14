@@ -30,10 +30,14 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	cert, key := os.Getenv("ADMIN_TLS_CERT"), os.Getenv("ADMIN_TLS_KEY")
+	if (cert == "") != (key == "") {
+		return errors.New("configure ADMIN_TLS_CERT and ADMIN_TLS_KEY together")
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	var g gate
-	admin, err := net.Listen("tcp4", address("ADMIN_ADDR", "9090"))
+	admin, err := net.Listen("tcp", address("ADMIN_ADDR", "9090"))
 	if err != nil {
 		return err
 	}
@@ -46,14 +50,20 @@ func run() error {
 	failures := make(chan error, 3)
 	defer g.set(false)
 	for _, r := range routes {
-		l, err := net.Listen("tcp4", r.address)
+		l, err := net.Listen("tcp", r.address)
 		if err != nil {
 			return err
 		}
 		defer l.Close()
 		go func() { failures <- g.serve(l, r) }()
 	}
-	go func() { failures <- server.Serve(admin) }()
+	go func() {
+		if cert != "" {
+			failures <- server.ServeTLS(admin, cert, key)
+			return
+		}
+		failures <- server.Serve(admin)
+	}()
 	var cause error
 	select {
 	case <-ctx.Done():

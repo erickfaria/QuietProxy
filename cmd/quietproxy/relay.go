@@ -89,7 +89,11 @@ func relay(ctx context.Context, c net.Conn, r route) {
 		if peer.SetWriteDeadline(time.Now().Add(5*time.Second)) != nil {
 			return
 		}
-		if _, err = fmt.Fprintf(peer, "PROXY TCP4 %s %s %d %d\r\n", src.IP, dst.IP, src.Port, dst.Port); err != nil {
+		family := "TCP4"
+		if src.IP.To4() == nil {
+			family = "TCP6"
+		}
+		if _, err = fmt.Fprintf(peer, "PROXY %s %s %s %d %d\r\n", family, src.IP, dst.IP, src.Port, dst.Port); err != nil {
 			return
 		}
 		if peer.SetWriteDeadline(time.Time{}) != nil {

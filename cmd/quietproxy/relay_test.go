@@ -86,3 +86,31 @@ func TestForwardAndCut(t *testing.T) {
 		expectClosed(t, dial(media))
 	}
 }
+
+func TestIPv6Client(t *testing.T) {
+	l, err := net.Listen("tcp6", "[::1]:0")
+	if err != nil {
+		t.Skipf("IPv6 loopback unavailable: %v", err)
+	}
+	defer l.Close()
+	up := listener(t)
+	var g gate
+	g.set(true)
+	defer g.set(false)
+	go g.serve(l, route{target: up.Addr().String(), proxyHeader: true})
+	c, err := net.DialTimeout("tcp6", l.Addr().String(), 2*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	up.SetDeadline(time.Now().Add(2 * time.Second))
+	p, err := up.Accept()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close()
+	prefix := fmt.Sprintf("PROXY TCP6 ::1 ::1 %d %d\r\n", c.LocalAddr().(*net.TCPAddr).Port, l.Addr().(*net.TCPAddr).Port)
+	transfer(t, c, p, prefix)
+	g.set(false)
+	expectClosed(t, c)
+}

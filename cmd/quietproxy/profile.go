@@ -1,9 +1,10 @@
 package main
 
 import (
-	"bytes"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log"
 	"os"
@@ -41,6 +42,14 @@ func decode(r io.Reader, v any) error {
 		return errors.New("unexpected_data")
 	}
 	return nil
+}
+
+func save(path string, v any) error {
+	data, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	return atomicJSON(path, record{data, fmt.Sprintf("%x", sha256.Sum256(data))})
 }
 
 func atomicJSON(path string, v any) error {
@@ -82,7 +91,7 @@ func openProfile(dir, id string, g *gate, now func() time.Time) *profile {
 		data, err := os.ReadFile(p.path)
 		if err == nil {
 			var saved config
-			if decode(bytes.NewReader(data), &saved) != nil || p.install(saved, false) != nil {
+			if unpack(data, &saved) != nil || p.install(saved, false) != nil {
 				p.fail()
 			}
 		} else if !os.IsNotExist(err) || p.install(initial, true) != nil {
@@ -105,7 +114,7 @@ func (p *profile) install(c config, persist bool) error {
 	if c.Version != 1 || c.ID != p.id || strings.TrimSpace(c.Name) == "" || len(c.Name) > 80 {
 		return errors.New("invalid_profile")
 	}
-	if o := c.Override; o != nil && o.Until != nil && o.Until.IsZero() {
+	if o := c.Override; o != nil && o.Until != nil && (o.Until.IsZero() || o.Until.Year() > 9998) {
 		return errors.New("invalid_time")
 	}
 	w, err := c.Schedule.compile()
@@ -113,7 +122,7 @@ func (p *profile) install(c config, persist bool) error {
 		return err
 	}
 	if persist && p.path != "" {
-		if err := atomicJSON(p.path, c); err != nil {
+		if err := save(p.path, c); err != nil {
 			p.fail()
 			return unavailable
 		}
@@ -186,7 +195,10 @@ func (p *profile) snapshot() (config, status) {
 	if s.Reason == "temporary" {
 		end := c.Override.Until.In(w.zone)
 		s.Until = &end
-		s.Remaining = int((end.Sub(now) + time.Second - 1) / time.Second)
+		s.Remaining = int(end.Unix() - now.Unix())
+		if end.Nanosecond() > now.Nanosecond() {
+			s.Remaining++
+		}
 	}
 	s.Next = c.nextChange(w, now)
 	return c, s

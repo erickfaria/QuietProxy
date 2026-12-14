@@ -60,7 +60,7 @@ func manage(dir string, admin adminAuth, ids []string, args []string, input io.R
 	if err != nil {
 		return err
 	}
-	return atomicJSON(path, a)
+	return save(path, a)
 }
 
 var hashSlots = make(chan struct{}, 2)
@@ -76,7 +76,7 @@ func (s *service) access(r *http.Request) ([]string, int) {
 	path := accountPath(s.dir, user)
 	data, err := os.ReadFile(path)
 	var a account
-	if err != nil || decode(bytes.NewReader(data), &a) != nil || len(a.Salt) < 16 {
+	if err != nil || unpack(data, &a) != nil || len(a.Salt) < 16 {
 		return nil, 401
 	}
 	select {

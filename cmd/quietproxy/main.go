@@ -50,10 +50,16 @@ func run() error {
 		return err
 	}
 	if len(os.Args) > 1 {
-		if os.Args[1] != "account" {
-			return errors.New("unknown command")
+		switch {
+		case os.Args[1] == "account":
+			return manage(s.dir, auth, s.ids, os.Args[2:], os.Stdin)
+		case os.Args[1] == "export" && (len(os.Args) == 2 || len(os.Args) == 3 && os.Args[2] == "--include-accounts"):
+			return export(s.dir, len(os.Args) == 3, os.Stdout)
+		case os.Args[1] == "restore" && len(os.Args) == 2:
+			return restore(s.dir, os.Stdin)
+		default:
+			return errors.New("expected account, export [--include-accounts] or restore")
 		}
-		return manage(s.dir, auth, s.ids, os.Args[2:], os.Stdin)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

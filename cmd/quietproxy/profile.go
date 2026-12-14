@@ -1,0 +1,193 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"io"
+	"log"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+)
+
+type config struct {
+	Version  int       `json:"version"`
+	ID       string    `json:"id"`
+	Name     string    `json:"name"`
+	Default  bool      `json:"default_allowed"`
+	Schedule schedule  `json:"schedule"`
+	Override *override `json:"override"`
+}
+type profile struct {
+	mu       sync.Mutex
+	id, path string
+	gate     *gate
+	cfg      config
+	week     *week
+	fault    error
+	now      func() time.Time
+}
+
+func decode(r io.Reader, v any) error {
+	d := json.NewDecoder(r)
+	d.DisallowUnknownFields()
+	if err := d.Decode(v); err != nil {
+		return err
+	}
+	if d.Decode(new(any)) != io.EOF {
+		return errors.New("unexpected_data")
+	}
+	return nil
+}
+
+func atomicJSON(path string, v any) error {
+	dir := filepath.Dir(path)
+	f, err := os.CreateTemp(dir, ".pending-")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	err = json.NewEncoder(f).Encode(v)
+	if err == nil {
+		err = f.Sync()
+	}
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	if err = os.Rename(f.Name(), path); err != nil {
+		return err
+	}
+	folder, err := os.Open(dir)
+	if err != nil {
+		return err
+	}
+	defer folder.Close()
+	return folder.Sync()
+}
+
+var unavailable = errors.New("profile_storage_error")
+
+func openProfile(dir, id string, g *gate, now func() time.Time) *profile {
+	initial := config{Version: 1, ID: id, Name: id, Schedule: schedule{Zone: "UTC", Days: make([]string, 7)}}
+	p := &profile{id: id, gate: g, now: now, cfg: initial}
+	p.week, _ = initial.Schedule.compile()
+	if dir != "" {
+		p.path = filepath.Join(dir, "profile-"+id+".json")
+		data, err := os.ReadFile(p.path)
+		if err == nil {
+			var saved config
+			if decode(bytes.NewReader(data), &saved) != nil || p.install(saved, false) != nil {
+				p.fail()
+			}
+		} else if !os.IsNotExist(err) || p.install(initial, true) != nil {
+			p.fail()
+		}
+	}
+	return p
+}
+
+func (p *profile) fail() {
+	if p.fault == nil {
+		log.Printf("Profile %s paused: check data file and permissions", p.id)
+	}
+	p.fault = unavailable
+	p.gate.set(false)
+}
+
+// Install only validated, durable changes. The caller serializes mutations.
+func (p *profile) install(c config, persist bool) error {
+	if c.Version != 1 || c.ID != p.id || strings.TrimSpace(c.Name) == "" || len(c.Name) > 80 {
+		return errors.New("invalid_profile")
+	}
+	if o := c.Override; o != nil && o.Until != nil && o.Until.IsZero() {
+		return errors.New("invalid_time")
+	}
+	w, err := c.Schedule.compile()
+	if err != nil {
+		return err
+	}
+	if persist && p.path != "" {
+		if err := atomicJSON(p.path, c); err != nil {
+			p.fail()
+			return unavailable
+		}
+	}
+	p.cfg, p.week = c, w
+	return nil
+}
+
+func (p *profile) update(change func(*config) error) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.fault != nil {
+		return p.fault
+	}
+	c := p.cfg
+	if err := change(&c); err != nil {
+		return err
+	}
+	if err := p.install(c, true); err != nil {
+		return err
+	}
+	p.apply(p.now())
+	return p.fault
+}
+
+func (p *profile) apply(now time.Time) {
+	if p.fault != nil {
+		return
+	}
+	if o := p.cfg.Override; o != nil && o.Until != nil && !now.Before(*o.Until) {
+		c := p.cfg
+		c.Override = nil
+		if err := p.install(c, true); err != nil {
+			return
+		}
+	}
+	on, _ := p.cfg.decision(p.week, now)
+	p.gate.set(on)
+}
+func (p *profile) tick() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.apply(p.now())
+}
+
+type status struct {
+	ID        string     `json:"id"`
+	Name      string     `json:"name"`
+	State     string     `json:"state"`
+	Reason    string     `json:"reason"`
+	Until     *time.Time `json:"until"`
+	Remaining int        `json:"remaining_seconds"`
+	Next      *time.Time `json:"next_change"`
+	Zone      string     `json:"timezone"`
+}
+
+func (p *profile) snapshot() (config, status) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	c, w, now := p.cfg, p.week, p.now()
+	s := status{ID: p.id, Name: c.Name, State: "paused", Zone: c.Schedule.Zone}
+	if p.fault != nil {
+		s.Reason = "error"
+		return c, s
+	}
+	if p.gate.enabled() {
+		s.State = "active"
+	}
+	_, s.Reason = c.decision(w, now)
+	if s.Reason == "temporary" {
+		end := c.Override.Until.In(w.zone)
+		s.Until = &end
+		s.Remaining = int((end.Sub(now) + time.Second - 1) / time.Second)
+	}
+	s.Next = c.nextChange(w, now)
+	return c, s
+}

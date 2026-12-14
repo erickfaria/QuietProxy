@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"html/template"
 	"net/http"
+	"strings"
 )
 
 //go:embed web/panel.html
@@ -31,14 +32,32 @@ var languages = map[string]labels{
 
 func panel(g *gate, auth adminAuth) http.Handler {
 	token := rand.Text()
-	return http.NewCrossOriginProtection().Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	protection := http.NewCrossOriginProtection()
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "same-origin")
+		api := strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/healthz"
+		if protection.Check(r) != nil {
+			if api {
+				jsonError(w, 403, "forbidden")
+			} else {
+				http.Error(w, "Forbidden", 403)
+			}
+			return
+		}
 		if !auth.allows(r) {
 			w.Header().Set("WWW-Authenticate", `Basic realm="QuietProxy"`)
-			http.Error(w, "Unauthorized", 401)
+			if api {
+				jsonError(w, 401, "unauthorized")
+			} else {
+				http.Error(w, "Unauthorized", 401)
+			}
+			return
+		}
+		if api {
+			serveAPI(w, r, g)
 			return
 		}
 		if r.URL.Path != "/" {
@@ -80,5 +99,5 @@ func panel(g *gate, auth adminAuth) http.Handler {
 			w.Header().Set("Allow", "GET, POST")
 			http.Error(w, "Method not allowed", 405)
 		}
-	}))
+	})
 }

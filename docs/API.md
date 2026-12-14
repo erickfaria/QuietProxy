@@ -1,37 +1,71 @@
-# Local control API
+# HTTP API
 
-The panel and API share the admin listener, authentication and origin
-checks. All endpoints, including health, require HTTP Basic by default.
-In open mode every reachable client has full control. There is no separate
-read-only role. Keep credentials out of URLs. Use TLS or a private encrypted
-tunnel for credentials.
+Use the panel origin. HTTP Basic is required by default, including health.
+In trusted open mode omit `-u admin`. Never put credentials in URLs.
+All writes require `X-QuietProxy-Control: 1`. Browser calls must be same-origin.
+There is no cross-origin grant. Use JSON for schedule and temporary actions.
 
-| Method | Path | Example 200 response |
+| Method | Path | Success (200) |
 | --- | --- | --- |
-| GET | /healthz | `{"status":"ok"}` |
-| GET | /api/v1/status | `{"state":"paused"}` |
-| POST | /api/v1/pause | `{"state":"paused"}` |
-| POST | /api/v1/resume | `{"state":"active"}` |
+| GET | /healthz | `{"status":"ok"}` for HTTP liveness only |
+| GET | /api/v1/profiles | Array of authorized status objects |
+| GET | /api/v1/profiles/{id}/status | Profile status |
+| POST | /api/v1/profiles/{id}/pause or /resume | Replace override indefinitely, return status |
+| POST | /api/v1/profiles/{id}/override | Replace override until a future RFC 3339 instant, return status |
+| DELETE | /api/v1/profiles/{id}/override | Clear either override, return status |
+| GET, PUT | /api/v1/profiles/{id}/schedule | Read or replace the whole schedule, return schedule |
 
-Health means the admin service can answer, including while paused. State
-describes forwarding policy only. Repeated actions are idempotent. No
-request body is needed. An empty POST still requires the header
-`X-QuietProxy-Control: 1`. It prevents a cross-site form from submitting
-commands and forces preflight for cross-origin browser scripts. It is public
-and cannot authenticate a client. No CORS permissions are granted.
+Legacy GET `/api/v1/status` and POST `/api/v1/pause`, `/api/v1/resume`
+target **main** only. They still return `{"state":"paused"}` or
+`{"state":"active"}`. Manual decisions now survive restarts.
 
-Run on the host. curl prompts for the password. Adjust the username and
-base address as needed. Omit `-u admin` when authentication is disabled.
+## Example session
+
+curl prompts for the password. Replace the deadline with a future time.
+Use false for a temporary pause, true for temporary permission.
 
 ```sh
-base=http://127.0.0.1:9090
-curl -fsS -u admin "$base/healthz"
-curl -fsS -u admin "$base/api/v1/status"
-curl -fsS -u admin -X POST -H 'X-QuietProxy-Control: 1' "$base/api/v1/pause"
-curl -fsS -u admin -X POST -H 'X-QuietProxy-Control: 1' "$base/api/v1/resume"
+base=http://127.0.0.1:9090/api/v1
+p=$base/profiles/main
+control='X-QuietProxy-Control: 1'
+curl -fsS -u admin "$base/profiles"
+curl -fsS -u admin "$p/status"
+curl -fsS -u admin -H "$control" -X POST "$p/pause"
+curl -fsS -u admin -H "$control" -X POST "$p/resume"
+curl -fsS -u admin -H "$control" -X PUT "$p/schedule" --json \
+  '{"enabled":true,"timezone":"America/Sao_Paulo","days":["09:00-12:00,14:00-18:00","09:00-18:00","09:00-18:00","09:00-18:00","09:00-17:00","",""]}'
+curl -fsS -u admin -H "$control" "$p/override" --json \
+  '{"allow":true,"until":"2030-01-01T12:00:00-03:00"}'
+curl -fsS -u admin -H "$control" -X DELETE "$p/override"
 ```
 
-API errors have a single string field, e.g. `{"error":"unauthorized"}`.
-Expect 401 for missing or bad credentials, 403 for an origin rejection or
-missing control header, 404 for unknown API paths and 405 with Allow for
-an incorrect method. GET never changes state.
+Example status for a newly created profile
+
+```json
+{"id":"main","name":"main","state":"paused","reason":"default","until":null,"remaining_seconds":0,"next_change":null,"timezone":"UTC"}
+```
+
+`active` means forwarding allowed. Reasons are `manual`, `temporary`,
+`schedule`, `default` and `error` (paused for storage failure).
+`until` and remaining seconds describe a temporary exception.
+`next_change` predicts the next change in effective permission, which may
+be later than expiry. Null means no predicted change. Requests set absolute
+states and never toggle. A new intervention replaces the old one.
+
+## Schedule format
+
+Exactly seven strings, Monday through Sunday. Use comma-separated half-open
+ranges in local 24-hour time, up to 256 bytes per day. Start is inclusive,
+end exclusive. Overlaps form a union. Blank adds no range. Use 00:00-24:00
+for all day. A Sunday 22:00-02:00 includes Monday before 02:00.
+The zone is an IANA name. Missing spring minutes are skipped and repeated
+fall minutes follow the same rules twice. The panel chooses the first future
+occurrence of an ambiguous custom time and rejects missing times.
+Tomorrow means the first minute of the next local date. Relative durations
+use elapsed time. Keep the host clock accurate.
+
+Errors are JSON, e.g. `{"error":"invalid_schedule"}`. Expect 400 for invalid
+input (JSON limit 8192 bytes), 401 for missing or bad credentials, 403 for
+origin, control header or legacy permission failure, 404 for an unavailable
+profile, 405 for unsupported methods and 503 for busy authentication or
+storage failures. Retry busy requests later. Reload status after changes.

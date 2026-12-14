@@ -17,7 +17,7 @@ DNS access. Keep authentication enabled on shared networks.
 
 On local HTTP, browsers may omit Sec-Fetch-Site. The previous no-referrer
 policy could also turn a form POST's Origin into null. Go rejects that
-combination before form validation. Beta 2 sets Referrer-Policy to same-origin
+combination before form validation. QuietProxy sets Referrer-Policy to same-origin
 so same-origin POSTs can retain Origin without sending referrers to other
 sites. Go still rejects cross-site Fetch Metadata and mismatched or null
 origins in the fallback check. Without either header, the form token or
@@ -34,6 +34,24 @@ private network permissions. Check Docker port publishing and VPN routing
 from a second device. Avoid wildcard host bindings and router port forwards.
 Trust the host, DNS resolver and container network. No backend identity
 verification is performed by the relay.
+
+## Accounts and isolation
+
+Basic authentication is checked on every request. There are no server sessions
+or logout cookies. Use separate browser profiles on shared devices. Changing
+a grant affects subsequent requests and does not undo actions already applied.
+Local users can change every policy of their assigned profiles. Only host
+operators can provision listeners or accounts. Forms carry a token bound to
+the profile, username and process. Account checks use PBKDF2-HMAC-SHA256
+(600,000 iterations, independent random salts) with two simultaneous checks.
+A busy server can return 503. Do not expose it to untrusted clients.
+
+**Port separation is not client authentication.** Someone who can reach a
+different pair can use its forwarding policy. Restrict access to specific
+ports at the network boundary when that matters. Never recycle a profile ID
+without reviewing stored policy and account grants. Removing a listener does
+not erase either. Protect the volume and exports as secrets. Record checksums
+detect accidental changes but cannot defend against a malicious host.
 
 Report issues privately to the repository owner, using GitHub private
 vulnerability reporting if enabled. Omit credentials and personal data.

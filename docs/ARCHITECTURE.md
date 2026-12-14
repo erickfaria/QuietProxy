@@ -13,7 +13,7 @@ listeners are:
 | 5222 | Chat port 5222 | PROXY v1 prefix |
 | 587, 7777 | Media port 443 | Opaque stream including media |
 
-The two active destination hostnames are defined in `cmd/quietproxy/main.go`. Review
+The two active destination hostnames are defined in `cmd/quietproxy/service.go`. Review
 them before enabling forwarding. Clients cannot choose a destination.
 
 Upstream generates a private CA and server certificate for the outer tunnel.
@@ -22,7 +22,7 @@ balancer. 8199 serves statistics. Static backend names use startup resolution
 with health checks. The configuration uses 5 s connect and 200 s inactivity
 timeouts. A persistent stream can outlive a listener pause.
 
-## Decision for the prototype
+## Forwarding
 
 Implement only 5222 and 7777 using Go's standard library. This avoids key
 management and TLS termination while testing explicit ports. Upstream
@@ -41,22 +41,39 @@ A mutex serializes changes and admission. Off cancels pending dials, closes
 both sockets of each active pair and waits for both copy loops before returning.
 Newly accepted sockets while off are closed. Bytes already sent cannot be
 recalled. Re-enabling creates a new context; clients must reconnect. Either
-EOF ends both directions (no half-close support). Limit: 64 shared sessions,
+EOF ends both directions (no half-close support). Limit: 64 sessions per profile,
 5 s dial, 200 s idle. SIGINT/SIGTERM drains HTTP for up to five seconds and
-closes relay sessions. A crash or restart defaults to off. Only deployment
-settings persist in .env. No schedule or database yet.
+closes relay sessions. The process binds all listeners before serving. Conflicting bindings abort startup.
 
 No UDP, call-specific handling or guarantee for voice/video, linked devices,
 push notifications, automatic fallback, media, delivery or network changes.
 The proprietary client and service can change independently.
 
-## Administration in beta 2
+## Local policy
+
+Each configured pair gets its own gate. A profile mutex serializes edits,
+clock ticks and snapshots. A one-second ticker reads wall time anew to handle
+clock changes. Before any relay accepts traffic, the same evaluator discards
+expired exceptions and applies current policy. An in-memory weekly minute
+table uses embedded IANA rules. Next changes are computed on demand over
+up to 15 days, including a week with a skipped local interval.
+
+One versioned JSON record per profile or local account keeps writes small,
+isolates profile faults and avoids a database dependency. Files are written
+with mode 0600, synced, renamed on the same filesystem and followed by a
+directory sync. A SHA-256 checksum covers each payload. Use a local volume
+with POSIX semantics, one instance and offline backups. No multi-file
+transaction is promised. Invalid profile data or a failed write locks that
+profile paused until restart and recovery. Missing records start paused.
+The deployment owns port mappings so the service needs no Docker socket.
+
+## Administration
 
 The panel, JSON API and health endpoint use one HTTP listener, with optional
-native TLS. All requests share one authentication policy. POSTs pass Go's
-CrossOriginProtection before dispatch. Forms additionally require a random
-process-local token in the body. API actions require a custom header.
-No GET handler mutates forwarding. The panel and API call the same gate.
+native TLS. All requests share one authentication policy. Writes pass Go's
+CrossOriginProtection before dispatch. Forms additionally require a profile-specific
+HMAC token in the body. API actions require a custom header.
+No GET handler mutates forwarding. The panel and API call the same profile controller.
 
 IPv4 and IPv6 clients can use native TCP listeners. The chat route writes
 PROXY v1 TCP4 or TCP6 according to the incoming socket. Container port

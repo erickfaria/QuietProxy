@@ -11,11 +11,15 @@ or NAT-translated values. Media gets no such header. The resolver sees
 destination lookups and the service sees the relay's outbound address.
 This does not provide anonymity. Apps and linked devices may communicate outside the relay.
 
-The optional local admin password lives in deployment configuration. The switch
-and CSRF token live in process memory. No browser storage is required
-beyond the browser's own HTTP authentication behavior.
+The local admin password lives in deployment configuration. A private local
+volume holds profile IDs, names, default state, schedules, zones, overrides
+and local usernames with grants and salted password hashes. Use aliases.
+Removing a port mapping retains data. Delete retired records only while
+stopped, after reviewing account grants and backups. No automatic uploads.
+The ordinary export excludes accounts but can reveal routines.
 
-The API reports no client identities or session counts. The panel sends
-referrer information only on same-origin requests. A dashboard configured
-to poll status can observe state changes. Its credentials and data retention
-are managed separately by the operator.
+CSRF secrets live in memory. The browser may retain Basic credentials, URLs
+and local language and theme settings. Clear site data to remove preferences.
+The panel sends referrer information only to the same origin. A dashboard
+with access can observe authorized profile names and state changes. Its
+retention policy is separate. No client list or traffic history is exposed.

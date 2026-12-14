@@ -78,7 +78,7 @@ In Homepage's services.yaml:
 ```yaml
 - Home:
     - QuietProxy:
-        href: http://192.168.1.93:8095/?lang=pt
+        href: http://192.168.1.93:8095/profiles/main?lang=pt
         description: Pause or resume forwarding
 ```
 
@@ -93,7 +93,7 @@ reach the API. This example assumes open mode on a trusted network.
 ```yaml
 widget:
   type: customapi
-  url: http://192.168.1.93:8095/api/v1/status
+  url: http://192.168.1.93:8095/api/v1/profiles/main/status
   refreshInterval: 30000
   mappings:
     - field: state
@@ -103,7 +103,7 @@ widget:
 
 For protected deployments use HTTPS or an encrypted private network and
 add the following under widget, using Homepage's secret substitution.
-Only share access with a dashboard you trust with full control.
+Only share access with a dashboard you trust with control of the granted profiles.
 
 ```yaml
 username: "{{HOMEPAGE_VAR_QUIETPROXY_USER}}"
@@ -114,3 +114,16 @@ The widget polls GET and may lag by one interval. Do not configure polling
 against action URLs. Use the panel for interactive changes or the
 [control API](API.md) from a trusted server. No iframe, additional container,
 front-end credential or cross-origin browser permission is needed.
+
+Replace `main` with a stable ID such as `work`. A display name change does
+not change the link. Save it as a browser bookmark or use **Add to Home
+screen** in Android's browser menu. Each shortcut opens a live page with
+normal access checks. A bookmark works over private HTTP and preserves the
+profile path. We chose this over an install manifest requiring browser-specific
+installation support. No service worker, offline controls or cached status.
+
+In an existing SSH client such as Termius, create a local port forward
+from 127.0.0.1:19090 to 127.0.0.1:9090 on the server (adjust the published
+port). Connect first and bookmark http://127.0.0.1:19090/profiles/work
+on the client. This tunnels administration only. The app still needs its
+own route to the profile's relay ports.

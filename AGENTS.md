@@ -14,7 +14,7 @@ merge, release or publish images without explicit authorization.
   and UI independent of app brands. Describe actual compatibility limits.
   Keep required destination names visible in the route definitions.
 - No private APIs,
-  account automation, credentials, message inspection, decryption, contact
+  account automation, upstream credentials, message inspection, decryption, contact
   collection or communication history. Never add arbitrary destinations.
 - Default to local authentication. Respect explicit administrator opt-out.
   Keep CSRF checks in both modes and the panel available while paused.
@@ -23,7 +23,12 @@ merge, release or publish images without explicit authorization.
 - Prefer Go stdlib, embedded local assets, accessible mobile UI in English
   and Portuguese, one unprivileged container on ARM64 and AMD64. No remote
   assets, Docker socket, external schedulers, or unnecessary services.
-  Keep future scheduling internal and persistent.
+  Keep scheduling internal and persistent. No CDN, mandatory cloud,
+  vendor-controlled management, payment gates or automatic update checks.
+  Never collect telephone numbers, inspect payloads or store traffic records.
+  A proprietary peer must never become an administrative dependency.
+  Keep code auditable, maintain user autonomy and isolate each profile's
+  controls and active sessions. Never require identity for trusted open mode.
 - Keep installation and maintenance simple for small home servers. Run
   gofmt, go vet ./..., go test -race ./... and verify affected deployments.
   Distinguish loopback tests from evidence on real devices.

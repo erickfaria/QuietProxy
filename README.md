@@ -2,7 +2,7 @@
 
 **Be connected on your own terms.**
 
-[Português](docs/GUIA-PT-BR.md) · [Quick start](#quick-start) · [Upgrade from beta 1](docs/RELEASE.md#upgrade-from-beta-1) · [API](docs/API.md) · [Changelog](CHANGELOG.md)
+[Português](docs/GUIA-PT-BR.md) · [Quick start](#quick-start) · [Upgrade from beta 2](docs/RELEASE.md#upgrade-from-beta-2) · [API](docs/API.md) · [Changelog](CHANGELOG.md)
 
 I wanted to take a break from a few apps while keeping the rest of my phone
 online. I built QuietProxy so I could set up a proxy once and choose when to
@@ -12,24 +12,35 @@ QuietProxy is free, self-hosted software. One container runs the relay and a
 mobile-friendly panel in English and Portuguese. There are no ads, accounts
 with third parties, remote assets or telemetry.
 
-> **Beta 2 is in development on `main`.** This build has one manual switch
-> for two fixed TCP routes, chat and media. Real app compatibility is still
-> under evaluation. Apps may bypass the proxy or continue to receive alerts.
+**v1.0.0 preparation · unreleased.** Each profile has its own pair of TCP
+ports. Pausing closes existing sessions for that pair and stops new traffic
+through it. Other profiles and the panel stay available. Allowing connections
+lets clients reconnect. Alerts, calls, linked devices and direct connections
+may still work. QuietProxy reports only its own policy.
 
-## What happens when you pause?
+## How control works
 
-| Panel state | Existing connections | New connections |
-| --- | --- | --- |
-| **Paused** | Both ends of each relay session close. | The proxy closes incoming sockets without forwarding. |
-| **Active** | Closed sessions stay closed. | Clients can reconnect through the proxy. |
+A new profile starts paused. After a restart QuietProxy restores saved choices
+before admitting traffic. Use **Allow connection** or **Pause connection** for
+an indefinite decision, or pick a duration for a temporary one. Either action
+replaces the previous override. **Return to automatic mode** cancels it.
 
-The panel remains available in both states. **Every restart starts paused.**
-The indicator reports the proxy's forwarding policy. It cannot tell whether
-an app is online. There is no app selector, schedule or timer in this build.
+Under **Weekly schedule**, name the profile and choose an IANA time zone
+(default UTC). Enter **allowed** hours, e.g. `09:00-12:00,14:00-18:00`.
+Copy a day to another day, weekdays or the weekend. Edit text to change ranges
+and clear it to remove them. A blank day adds no hours, `00:00-24:00` adds all
+day and `22:00-02:00` carries into the next day, even if that day is blank.
+
+Priority is manual override, unexpired temporary override, enabled schedule,
+then profile default. **Saving a schedule does not cancel an override.**
+The panel shows why connections are allowed or paused, the expiry and the
+next effective change. [Time rules and API](docs/API.md).
 
 ## Quick start
 
-Use Linux on AMD64 or ARM64 with Git, Docker Engine and Compose v2.
+Use Linux on AMD64 or ARM64 with Docker Engine and Compose v2.
+[Install a release archive without Git](docs/RELEASE.md) or use a checkout
+of the desired revision. The default branch may differ from this build.
 Docker builds the application locally. The first build downloads the Go
 builder image. You do not need to install Go on the host.
 
@@ -46,7 +57,7 @@ docker compose ps
 2. On the Docker host, open [the panel](http://127.0.0.1:9090/) and sign
    in as `admin`. On a headless server, use the
    [SSH tunnel instructions](docs/HOMELAB.md#prepare-the-host).
-3. Select **Resume proxy**, then **Pause proxy**. Refresh if another tab
+3. Select **Allow connection**, then **Pause connection**. Refresh if another tab
    changed the state. Bookmark your preferred language and theme.
 
 To verify the default installation from the host, run this after pausing.
@@ -57,7 +68,7 @@ curl -fsS -u admin http://127.0.0.1:9090/api/v1/status
 ```
 
 The expected response is `{"state":"paused"}`. To stop the service and remove
-the container, run `docker compose down`. Your `.env` stays on the host.
+the container, run `docker compose down`. Your `.env` and named volume remain. Avoid `down -v`.
 
 ## Connect a phone
 
@@ -88,17 +99,22 @@ Recreating the container interrupts relay sessions. See [.env.example](.env.exam
 | `ADMIN_IP` / `ADMIN_PORT` | `127.0.0.1` / `9090` | Web panel and API. |
 | `PROXY_IP` | `127.0.0.1` | Published address for both relay ports. |
 | `CHAT_PORT` / `MEDIA_PORT` | `5222` / `7777` | Host ports for chat and media. |
+| `EXTRA_PROFILES` | Empty | Additional id:chat:media triples. Publish each pair separately. |
 
 Only set `ADMIN_AUTH_ENABLED=false` on a network you trust.
-**Anyone who can reach the admin port can then control the proxy.**
+**Anyone who can reach the admin port can then control every profile.**
 No password is needed in that mode. CSRF checks stay active. Plain HTTP
 does not encrypt credentials. Prefer HTTPS, SSH or an encrypted private VPN.
+
+The first profile is always `main`. See [profiles and local accounts](docs/HOMELAB.md#profiles)
+to add more or grant access to selected profiles. Keep the server address
+and ports unchanged when upgrading a single-profile setup.
 
 ## Guides
 
 | Goal | Guide |
 | --- | --- |
-| Upgrade, verify or roll back | [Beta 2 deployment](docs/RELEASE.md) |
+| Upgrade, verify or roll back | [Deployment and backup](docs/RELEASE.md) |
 | Use LAN, VPN, local DNS, IPv6 or HTTPS | [Private networking](docs/NETWORK.md) |
 | Show status on a home dashboard | [Homepage and other launchers](docs/NETWORK.md#homepage-and-other-launchers) |
 | Check health or automate the switch | [HTTP API and curl examples](docs/API.md) |
@@ -120,6 +136,7 @@ export ADMIN_PASSWORD="$(openssl rand -hex 32)"
 go run ./cmd/quietproxy
 ```
 
+Native builds store records under `DATA_DIR` (default `./data`). Use one writer per directory.
 The native process reads environment variables. It does not load `.env`.
 Use `ADMIN_ADDR`, `CHAT_ADDR` and `MEDIA_ADDR` for native bindings in
 `host:port` or `[IPv6]:port` form. Defaults match the loopback ports above.

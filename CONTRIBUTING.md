@@ -11,5 +11,5 @@ a network must prominently offer their corresponding source to remote users
 as required by section 13. Keep the Go BSD notice with binary distributions
 (the image includes it under /licenses/Go). The standard library's permissive
 license is compatible with the project license. No third-party Go modules
-or WhatsApp/proxy code are included. The MIT reference informed protocol
+or upstream proxy code are included. The MIT reference informed protocol
 behavior only. Review licenses and retain notices before importing any code.

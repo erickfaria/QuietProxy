@@ -2,18 +2,19 @@
 
 ## Transport reference
 
-Reviewed WhatsApp/proxy at
-[f48d4b1](https://github.com/WhatsApp/proxy/tree/f48d4b1271e01f61674d5e20980dd06d2e002857)
-(README, FAQ, proxy/src/proxy_config.cfg and generate-certs.sh).
-The MIT implementation by Meta Platforms, Inc. and affiliates uses HAProxy
-in TCP mode. Its direct listeners are:
+The reference TCP proxy reviewed for this prototype (MIT, revision
+`f48d4b1271e01f61674d5e20980dd06d2e002857`) uses HAProxy. Its direct
+listeners are:
 
 | Input | Destination | Behavior |
 | --- | --- | --- |
-| 80 | g.whatsapp.net:80 | PROXY v1 prefix |
-| 443 | g.whatsapp.net:5222 | Terminate outer TLS, add PROXY v1 |
-| 5222 | g.whatsapp.net:5222 | PROXY v1 prefix |
-| 587, 7777 | whatsapp.net:443 | Opaque stream including media |
+| 80 | Chat port 80 | PROXY v1 prefix |
+| 443 | Chat port 5222 | Terminate outer TLS, add PROXY v1 |
+| 5222 | Chat port 5222 | PROXY v1 prefix |
+| 587, 7777 | Media port 443 | Opaque stream including media |
+
+The two active destination hostnames are defined in `main.go`. Review
+them before enabling forwarding. Clients cannot choose a destination.
 
 Upstream generates a private CA and server certificate for the outer tunnel.
 Ports 8080, 8443 and 8222 expect an incoming PROXY header from a load

@@ -3,7 +3,7 @@
 1. With consenting test accounts, record only OS/app versions, network
    type and outcomes. Establish a direct baseline, then configure explicit
    chat and media ports. Confirm actual forwarding with a controlled private
-   test network that can separately deny direct WhatsApp egress.
+   test network that can separately deny direct connections from the app to its servers.
 2. Exchange text and media in both directions. Stop forwarding mid-session,
    send pending messages, wait through reconnect attempts and enable again.
    Verify delivery, duplicates and media recovery. Repeat with direct egress

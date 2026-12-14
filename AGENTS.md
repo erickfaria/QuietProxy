@@ -9,8 +9,11 @@ merge, release or publish images without explicit authorization.
 - No telemetry, analytics, tracking, hidden collection, ads, monetization,
   paywalls, third-party accounts or commercial infrastructure dependencies.
   Fully self-hosted, local data and settings, private by default. No runtime
-  outbound communication beyond necessary DNS and WhatsApp forwarding.
-- WhatsApp is an external proprietary target only. No private APIs,
+  outbound communication beyond necessary DNS and proxy forwarding.
+- Write about choosing when to be available. Keep the public documentation
+  and UI independent of app brands. Describe actual compatibility limits.
+  Keep required destination names visible in the route definitions.
+- No private APIs,
   account automation, credentials, message inspection, decryption, contact
   collection or communication history. Never add arbitrary destinations.
 - Keep the admin plane authenticated, CSRF protected and usable while off.

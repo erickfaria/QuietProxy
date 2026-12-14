@@ -16,8 +16,8 @@ var view = template.Must(template.New("panel").Parse(page))
 type labels struct{ Title, On, Off, Enable, Disable, Note string }
 
 var languages = map[string]labels{
-	"en": {"Proxy forwarding", "On", "Off", "Enable forwarding", "Stop forwarding", "This setting does not confirm WhatsApp connectivity. Refresh to check the latest state."},
-	"pt": {"Encaminhamento do proxy", "Ativo", "Inativo", "Ativar encaminhamento", "Interromper encaminhamento", "Este estado não confirma a conexão do WhatsApp. Atualize para consultar o estado mais recente."},
+	"en": {"Proxy forwarding", "On", "Off", "Resume forwarding", "Pause forwarding", "Only connections through this proxy are affected. Apps may still connect directly."},
+	"pt": {"Encaminhamento do proxy", "Ativo", "Inativo", "Retomar encaminhamento", "Pausar encaminhamento", "A pausa só afeta as conexões que passam por este proxy. Os apps ainda podem se conectar diretamente."},
 }
 
 func panel(g *gate, password string) http.Handler {

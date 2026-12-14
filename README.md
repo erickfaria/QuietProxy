@@ -2,9 +2,26 @@
 
 **Be connected on your own terms.**
 
-A free, self-hosted switch for WhatsApp proxy traffic. This experimental
-foundation controls TCP forwarding. **WhatsApp compatibility is unverified.**
-The switch cannot tell whether a phone is online or prevent direct connections.
+I wanted to take a break from a few apps without taking my whole phone
+offline. I wanted to choose when to be reachable without changing my
+settings every time I needed a break.
+
+I started QuietProxy to make it easier to set up a proxy of my own.
+The idea is simple. Configure a compatible app once, then pause or resume
+its traffic from a small web page whenever you want a little time away.
+
+QuietProxy is free, open-source software you can run at home. There are
+no subscriptions, ads or tracking.
+
+## What the switch does today
+
+This prototype has one switch for two fixed routes, chat and media.
+Pausing closes existing connections through the proxy and stops new ones.
+Resuming lets apps reconnect. Other apps keep using their usual connections.
+
+**Compatibility with real apps is still unverified.** Only traffic that
+goes through QuietProxy is affected. Apps can connect directly, and you
+may still receive notifications. There is no per-app selector.
 
 ## Try it locally
 
@@ -31,7 +48,7 @@ the container and network. Your .env remains on the host.
 
 By default all published ports use IPv4 loopback. For a phone, set
 `PROXY_IP` in .env to the **host's** reachable private VPN IPv4 address
-(WireGuard or Tailscale), or a trusted LAN interface address. Keep the admin
+or a trusted LAN interface address. Keep the admin
 port on loopback or set ADMIN_IP to a private encrypted VPN interface.
 Reapply with `docker compose up -d`. See [security](SECURITY.md) before
 changing addresses. No public port forwarding or DNS changes are required
@@ -44,7 +61,8 @@ if private routing and outbound access already work.
 | PROXY_IP / CHAT_PORT | 127.0.0.1 / 5222 | Chat TCP, no outer TLS |
 | PROXY_IP / MEDIA_PORT | 127.0.0.1 / 7777 | Media TCP |
 
-Use distinct host ports. In WhatsApp's proxy settings, try the proxy IP,
+Use distinct host ports. In a compatible app’s proxy settings, try the
+proxy IP,
 explicit chat port 5222 with proxy TLS off, and media port 7777. Save once.
 If the client requires TLS or only accepts default port 443, this build
 does not implement that mode. Do not map chat to 443. Test with a spare
@@ -69,5 +87,4 @@ before using the same ports.
 [Architecture and limitations](ARCHITECTURE.md) · [Validation plan](ROADMAP.md)
 · [Privacy](PRIVACY.md) · [Contributing](CONTRIBUTING.md)
 
-Licensed under [AGPL-3.0-only](LICENSE). Independent project, unaffiliated
-with WhatsApp or Meta. WhatsApp itself is a proprietary service.
+Licensed under [AGPL-3.0-only](LICENSE).

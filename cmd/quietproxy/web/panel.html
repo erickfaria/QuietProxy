@@ -6,8 +6,9 @@
 <style>
 *{box-sizing:border-box}
 body{margin:auto;padding:1.5rem;max-width:32rem;background:#f5f6ef;color:#123832;font:1rem/1.5 system-ui,sans-serif}
-header{display:flex;align-items:center;justify-content:space-between}
+header{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between}
 strong{font-size:1.25rem;letter-spacing:-.05em}
+nav{display:flex}
 a{padding:.75rem .4rem;color:inherit}
 main{margin-top:clamp(3rem,14vh,9rem)}
 h1{font-size:1.1rem;font-weight:500}
@@ -16,9 +17,10 @@ output{display:block;font:bold clamp(2.6rem,11vw,4rem)/1.2 system-ui;letter-spac
 output:before{content:"";display:inline-block;width:.32em;height:.32em;border-radius:50%;background:#986128;margin:0 .25em .12em 0}
 .active:before{background:#138155}
 button{margin:2rem 0 .5rem;background:#124d40;color:white;border:0;border-radius:.8rem;padding:1rem;font:inherit;font-weight:600;width:100%;cursor:pointer}
+a[aria-current]{font-weight:700;text-decoration:none}
 :focus-visible{outline:3px solid #a74915;outline-offset:4px}
 </style>
-<header><strong>QuietProxy</strong><nav><a href="?lang=pt" lang="pt">Português</a><a href="?lang=en" lang="en">English</a></nav></header>
+<header><strong>QuietProxy</strong><nav><a {{if eq .Lang "pt"}}aria-current="page"{{end}} href="?lang=pt" lang="pt">Português</a><a {{if eq .Lang "en"}}aria-current="page"{{end}} href="?lang=en" lang="en">English</a></nav></header>
 <main>
 <h1>{{.Title}}</h1>
 {{if .Active}}<output class="active">{{.On}}</output>{{else}}<output>{{.Off}}</output>{{end}}

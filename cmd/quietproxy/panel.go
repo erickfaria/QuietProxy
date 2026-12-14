@@ -9,7 +9,7 @@ import (
 	"net/http"
 )
 
-//go:embed panel.html
+//go:embed web/panel.html
 var page string
 var view = template.Must(template.New("panel").Parse(page))
 

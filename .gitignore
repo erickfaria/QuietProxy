@@ -1,4 +1,4 @@
 .env
-quietproxy
+/quietproxy
 *.test
 coverage.out

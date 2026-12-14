@@ -62,8 +62,7 @@ if private routing and outbound access already work.
 | PROXY_IP / MEDIA_PORT | 127.0.0.1 / 7777 | Media TCP |
 
 Use distinct host ports. In a compatible app’s proxy settings, try the
-proxy IP,
-explicit chat port 5222 with proxy TLS off, and media port 7777. Save once.
+proxy IP, explicit chat port 5222 with proxy TLS off, and media port 7777. Save once.
 If the client requires TLS or only accepts default port 443, this build
 does not implement that mode. Do not map chat to 443. Test with a spare
 device before relying on it. A port probe can complete a handshake even
@@ -71,20 +70,24 @@ when forwarding is off.
 
 ## Development
 
+The Go application and its tests live in `cmd/quietproxy/`. The embedded
+panel is in `cmd/quietproxy/web/`. See [alpha preparation](docs/RELEASE.md)
+for the release checks in `scripts/check.sh`.
+
 With Go 1.26 and a local compiler for race tests:
 
 ```sh
 go test -race ./...
 go vet ./...
 export ADMIN_PASSWORD="$(openssl rand -hex 32)"
-go run .
+go run ./cmd/quietproxy
 ```
 
 For login, use the password exported in your shell. Native runs accept ADMIN_ADDR, CHAT_ADDR and MEDIA_ADDR as
 IPv4 host:port pairs, defaulting to the loopback endpoints above. Stop Compose
 before using the same ports.
 
-[Architecture and limitations](ARCHITECTURE.md) · [Validation plan](ROADMAP.md)
-· [Privacy](PRIVACY.md) · [Contributing](CONTRIBUTING.md)
+[Architecture and limitations](docs/ARCHITECTURE.md) · [Validation plan](docs/ROADMAP.md)
+· [Privacy](docs/PRIVACY.md) · [Contributing](CONTRIBUTING.md)
 
 Licensed under [AGPL-3.0-only](LICENSE).

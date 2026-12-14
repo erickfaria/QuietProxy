@@ -1,5 +1,5 @@
-*
+**
 !go.mod
-!*.go
-!panel.html
+!cmd/quietproxy/*.go
+!cmd/quietproxy/web/panel.html
 !LICENSE

@@ -1,6 +1,6 @@
 # QuietProxy development rules
 
-Read README.md, ARCHITECTURE.md, PRIVACY.md and SECURITY.md first. Inspect
+Read README.md, docs/ARCHITECTURE.md, docs/PRIVACY.md and SECURITY.md first. Inspect
 Git status, preserve existing edits and work on a feature branch. Never push,
 merge, release or publish images without explicit authorization.
 

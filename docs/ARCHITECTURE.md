@@ -13,7 +13,7 @@ listeners are:
 | 5222 | Chat port 5222 | PROXY v1 prefix |
 | 587, 7777 | Media port 443 | Opaque stream including media |
 
-The two active destination hostnames are defined in `main.go`. Review
+The two active destination hostnames are defined in `cmd/quietproxy/main.go`. Review
 them before enabling forwarding. Clients cannot choose a destination.
 
 Upstream generates a private CA and server certificate for the outer tunnel.

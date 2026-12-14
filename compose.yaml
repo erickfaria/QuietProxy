@@ -1,0 +1,16 @@
+services:
+  quietproxy:
+    build: .
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      ADMIN_ADDR: 0.0.0.0:9090
+      CHAT_ADDR: 0.0.0.0:5222
+      MEDIA_ADDR: 0.0.0.0:7777
+    ports:
+      - "${ADMIN_IP:-127.0.0.1}:${ADMIN_PORT:-9090}:9090"
+      - "${PROXY_IP:-127.0.0.1}:${CHAT_PORT:-5222}:5222"
+      - "${PROXY_IP:-127.0.0.1}:${MEDIA_PORT:-7777}:7777"

@@ -47,11 +47,11 @@ func (s schedule) compile() (*week, error) {
 	}
 	w := &week{zone: zone}
 	for day, line := range s.Days {
-		if strings.TrimSpace(line) == "" {
-			continue
-		}
 		if len(line) > 256 {
 			return nil, badSchedule
+		}
+		if strings.TrimSpace(line) == "" {
+			continue
 		}
 		for _, span := range strings.Split(line, ",") {
 			a, b, ok := strings.Cut(strings.TrimSpace(span), "-")

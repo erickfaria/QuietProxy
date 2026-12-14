@@ -140,3 +140,45 @@ func TestConcurrentTicks(t *testing.T) {
 		t.Fatal("stale decision")
 	}
 }
+
+func TestStatusBetweenDeadlineAndTick(t *testing.T) {
+	now := instant("2026-05-04T12:00:00Z")
+	p := openProfile("", "main", new(gate), func() time.Time { return now })
+	defer p.gate.set(false)
+	end := now.Add(time.Second)
+	if err := p.hold(true, &end); err != nil {
+		t.Fatal(err)
+	}
+	now = end
+	_, s := p.snapshot()
+	if s.State != "active" || s.Reason != "temporary" || s.Next == nil || !s.Next.Equal(end) || !p.gate.enabled() {
+		t.Fatal(s)
+	}
+	p.tick()
+	_, s = p.snapshot()
+	if s.State != "paused" || s.Reason != "default" || s.Next != nil {
+		t.Fatal(s)
+	}
+}
+
+func TestFaultIsLocal(t *testing.T) {
+	dir := t.TempDir()
+	a := openProfile(dir, "main", new(gate), time.Now)
+	b := openProfile(dir, "work", new(gate), time.Now)
+	defer a.gate.set(false)
+	defer b.gate.set(false)
+	if a.hold(true, nil) != nil || b.hold(true, nil) != nil {
+		t.Fatal("initial write")
+	}
+	a.path = dir // Renaming a file over a directory must fail.
+	if a.hold(false, nil) != unavailable || a.gate.enabled() || !b.gate.enabled() {
+		t.Fatal("storage failure isolation")
+	}
+	if a.hold(true, nil) != unavailable {
+		t.Fatal("fault bypass")
+	}
+	_, state := a.snapshot()
+	if state.Reason != "error" || state.State != "paused" {
+		t.Fatal(state)
+	}
+}

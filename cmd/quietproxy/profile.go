@@ -30,6 +30,7 @@ type profile struct {
 	week     *week
 	fault    error
 	now      func() time.Time
+	applied  time.Time
 }
 
 func decode(r io.Reader, v any) error {
@@ -161,6 +162,7 @@ func (p *profile) apply(now time.Time) {
 	}
 	on, _ := p.cfg.decision(p.week, now)
 	p.gate.set(on)
+	p.applied = now
 }
 func (p *profile) tick() {
 	p.mu.Lock()
@@ -190,6 +192,12 @@ func (p *profile) snapshot() (config, status) {
 	}
 	if p.gate.enabled() {
 		s.State = "active"
+	}
+	// A read can arrive between a wall-clock boundary and the next tick.
+	// Describe the policy actually applied to the sockets. Keep the boundary
+	// visible so the panel can refresh without mutating state on GET.
+	if want, _ := c.decision(w, now); want != (s.State == "active") && !p.applied.IsZero() {
+		now = p.applied
 	}
 	_, s.Reason = c.decision(w, now)
 	if s.Reason == "temporary" {

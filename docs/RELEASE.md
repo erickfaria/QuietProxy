@@ -5,7 +5,7 @@ Proposed version: `v0.1.0-alpha.1`. Unreleased.
 ## Draft notes
 
 QuietProxy gives you a single switch for pausing and resuming two fixed TCP
-routes from a private web panel. The panel supports English and Portuguese.
+routes from a private web panel. The panel supports English and Portuguese with light, dark and system themes.
 Stopping closes active sessions and leaves the panel available. Each restart
 starts paused. Installation requires a local admin password.
 
@@ -28,7 +28,7 @@ Run from a clean checkout with Go 1.26, a C compiler and Docker Compose v2.
 3. Run `docker compose restart`, refresh and check forwarding is off.
    Repeat on an ARM64 home server. Check reachability from the intended
    private network only. Finish with `docker compose down`.
-4. Complete the [device trials](ROADMAP.md). Record the commit, platform,
+4. Complete the [device trials](HOMELAB.md). Record the commit, platform,
    client version, network type and outcomes without personal data.
    Verify both routes, interruption of existing sessions, recovery and
    direct fallback before recommending this build.

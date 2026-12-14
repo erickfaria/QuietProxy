@@ -56,6 +56,7 @@ the container and network. Your .env remains on the host.
 
 ## Private network trial
 
+Follow the [phone and Raspberry Pi trial](docs/HOMELAB.md) for step-by-step checks.
 
 By default all published ports use IPv4 loopback. For a phone, set
 `PROXY_IP` in .env to the **host's** reachable private VPN IPv4 address

@@ -12,7 +12,12 @@ QuietProxy is free, self-hosted software. One container runs the relay and a
 mobile-friendly panel in English and Portuguese. There are no ads, accounts
 with third parties, remote assets or telemetry.
 
-**v1.0.0 preparation · unreleased.** Each profile has its own pair of TCP
+> **[v1.0.0-rc.1](https://github.com/erickfaria/QuietProxy/releases/tag/v1.0.0-rc.1) is a test release.**
+> Physical Raspberry Pi and Android checks are pending for this build.
+> Keep your previous installation for [rollback](docs/RELEASE.md#roll-back).
+> A manual choice now survives a restart.
+
+Each profile has its own pair of TCP
 ports. Pausing closes existing sessions for that pair and stops new traffic
 through it. Other profiles and the panel stay available. Allowing connections
 lets clients reconnect. Alerts, calls, linked devices and direct connections
@@ -45,7 +50,7 @@ Docker builds the application locally. The first build downloads the Go
 builder image. You do not need to install Go on the host.
 
 ```sh
-git clone https://github.com/erickfaria/QuietProxy.git
+git clone --branch v1.0.0-rc.1 https://github.com/erickfaria/QuietProxy.git
 cd QuietProxy
 ./scripts/setup.sh
 docker compose ps

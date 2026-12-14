@@ -8,7 +8,12 @@ notificações, dispositivos vinculados e conexões diretas podem continuar.
 
 ## Instalação
 
-A v1.0.0 está em preparação. Após a publicação, baixe o
+**A [v1.0.0-rc.1](https://github.com/erickfaria/QuietProxy/releases/tag/v1.0.0-rc.1) é uma versão de teste.**
+Ainda falta validar esta versão no Raspberry Pi e no Android reais.
+Guarde a instalação anterior para poder voltar à beta 2. Uma decisão
+manual de permitir conexões agora continua valendo após reiniciar.
+
+Baixe o
 [arquivo da versão](RELEASE.md#release-archive-without-git) em um diretório
 novo. O servidor precisa de curl, tar, Docker e Compose v2. Em uma instalação
 nova, execute `./scripts/setup.sh` para gerar a senha em .env e iniciar.

@@ -1,6 +1,8 @@
 # Changelog
 
-## v1.0.0 (unreleased)
+## v1.0.0-rc.1 (2026-12-14)
+
+First release candidate for testing. Physical device validation is pending.
 
 - Added independent profile port pairs, scoped local accounts, stable
   bookmarks and profile API operations. The beta API still controls main.

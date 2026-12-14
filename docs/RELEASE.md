@@ -4,9 +4,8 @@
 
 ## Release archive without Git
 
-The v1.0.0 tag is **not published yet**. These commands are for after
-publication. For pre-release testing, use an archive of the reviewed commit
-instead. The production host needs curl, tar, Docker and Compose v2.
+**v1.0.0-rc.1 is a test release.** Keep the beta 2 directory for rollback.
+The host needs curl, tar, Docker and Compose v2.
 Use a new directory and stop if any command fails. Keep the previous
 deployment intact.
 
@@ -16,7 +15,7 @@ deployment intact.
   umask 077
   mkdir quietproxy-v1
   cd quietproxy-v1
-  curl -fL https://github.com/erickfaria/QuietProxy/archive/refs/tags/v1.0.0.tar.gz > source.tar.gz
+  curl -fL https://github.com/erickfaria/QuietProxy/archive/refs/tags/v1.0.0-rc.1.tar.gz > source.tar.gz
   tar -xzf source.tar.gz --strip-components=1
 )
 ```
@@ -137,3 +136,9 @@ Docker Compose. Automated tests exercise local HTTP and TCP peers, isolated
 accounts, simulated clock changes, data recovery and templates. Cross-building
 and emulation do not validate actual devices. See [field results](HOMELAB.md#reported-beta-2-results)
 and [remaining checks](ROADMAP.md).
+
+For rc.1, the Go tests passed on AMD64 and under ARM64 emulation.
+The race detector ran on AMD64. Both Linux targets compiled. Local Compose
+checks covered login on and off, a scoped account, restart, offline restore
+to a fresh volume and a beta 2 → rc.1 → beta 2 → rc.1 migration with private
+settings preserved. Real phone and Raspberry Pi results still refer to beta 2.

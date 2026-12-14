@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -14,11 +15,12 @@ type route struct {
 }
 
 type gate struct {
-	mu       sync.Mutex
-	ctx      context.Context
-	cancel   context.CancelFunc
-	sessions sync.WaitGroup
-	slots    chan struct{}
+	connected atomic.Int64
+	mu        sync.Mutex
+	ctx       context.Context
+	cancel    context.CancelFunc
+	sessions  sync.WaitGroup
+	slots     chan struct{}
 }
 
 func (g *gate) enabled() bool {
@@ -65,13 +67,13 @@ func (g *gate) admit(c net.Conn, r route) {
 	g.slots <- struct{}{}
 	g.sessions.Add(1)
 	go func() {
-		relay(ctx, c, r)
+		g.relay(ctx, c, r)
 		<-g.slots
 		g.sessions.Done()
 	}()
 }
 
-func relay(ctx context.Context, c net.Conn, r route) {
+func (g *gate) relay(ctx context.Context, c net.Conn, r route) {
 	defer c.Close()
 	stop := context.AfterFunc(ctx, func() { c.Close() })
 	defer stop()
@@ -100,6 +102,8 @@ func relay(ctx context.Context, c net.Conn, r route) {
 			return
 		}
 	}
+	g.connected.Add(1)
+	defer g.connected.Add(-1)
 	done := make(chan struct{})
 	go func() {
 		copyStream(peer, c)

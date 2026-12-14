@@ -15,6 +15,7 @@ import (
 )
 
 type config struct {
+	Home       bool      `json:"home,omitempty"`
 	DateFormat string    `json:"date_format,omitempty"`
 	Version    int       `json:"version"`
 	ID         string    `json:"id"`
@@ -24,14 +25,15 @@ type config struct {
 	Override   *override `json:"override"`
 }
 type profile struct {
-	mu       sync.Mutex
-	id, path string
-	gate     *gate
-	cfg      config
-	week     *week
-	fault    error
-	now      func() time.Time
-	applied  time.Time
+	chat, media string
+	mu          sync.Mutex
+	id, path    string
+	gate        *gate
+	cfg         config
+	week        *week
+	fault       error
+	now         func() time.Time
+	applied     time.Time
 }
 
 func decode(r io.Reader, v any) error {
@@ -176,21 +178,26 @@ func (p *profile) tick() {
 }
 
 type status struct {
-	ID        string     `json:"id"`
-	Name      string     `json:"name"`
-	State     string     `json:"state"`
-	Reason    string     `json:"reason"`
-	Until     *time.Time `json:"until"`
-	Remaining int        `json:"remaining_seconds"`
-	Next      *time.Time `json:"next_change"`
-	Zone      string     `json:"timezone"`
+	Chat        string     `json:"chat_port"`
+	Media       string     `json:"media_port"`
+	Connections int64      `json:"connections"`
+	Scheduled   bool       `json:"scheduled"`
+	Clock       time.Time  `json:"clock"`
+	ID          string     `json:"id"`
+	Name        string     `json:"name"`
+	State       string     `json:"state"`
+	Reason      string     `json:"reason"`
+	Until       *time.Time `json:"until"`
+	Remaining   int        `json:"remaining_seconds"`
+	Next        *time.Time `json:"next_change"`
+	Zone        string     `json:"timezone"`
 }
 
 func (p *profile) snapshot() (config, status) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	c, w, now := p.cfg, p.week, p.now()
-	s := status{ID: p.id, Name: c.Name, State: "paused", Zone: c.Schedule.Zone}
+	s := status{Chat: p.chat, Media: p.media, Connections: p.gate.connected.Load(), Scheduled: c.Schedule.Enabled, Clock: now.In(w.zone), ID: p.id, Name: c.Name, State: "paused", Zone: c.Schedule.Zone}
 	if p.fault != nil {
 		s.Reason = "error"
 		return c, s

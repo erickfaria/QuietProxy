@@ -50,7 +50,17 @@ func TestIndependentPairs(t *testing.T) {
 		clients = append(clients, c)
 		peers = append(peers, p)
 	}
+	for _, p := range s.profiles {
+		_, st := p.snapshot()
+		if st.Connections != 2 {
+			t.Fatal(st)
+		}
+	}
 	s.profiles["main"].tick()
+	_, st := s.profiles["main"].snapshot()
+	if st.Connections != 0 {
+		t.Fatal(st)
+	}
 	for i := range 2 {
 		expectClosed(t, clients[i])
 		expectClosed(t, peers[i])

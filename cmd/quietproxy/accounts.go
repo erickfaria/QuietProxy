@@ -67,7 +67,7 @@ var hashSlots = make(chan struct{}, 2)
 
 func (s *service) access(r *http.Request) ([]string, int) {
 	if s.auth.allows(r) {
-		return s.ids, 0
+		return s.profileIDs(), 0
 	}
 	user, pass, ok := r.BasicAuth()
 	if !ok || s.dir == "" || user == s.auth.username || !validID.MatchString(user) {
@@ -93,7 +93,7 @@ func (s *service) access(r *http.Request) ([]string, int) {
 		return nil, 401
 	}
 	var ids []string
-	for _, id := range s.ids {
+	for _, id := range s.profileIDs() {
 		if slices.Contains(a.Profiles, id) {
 			ids = append(ids, id)
 		}

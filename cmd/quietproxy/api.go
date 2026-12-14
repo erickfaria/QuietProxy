@@ -32,7 +32,7 @@ func clearHold(c *config) error { c.Override = nil; return nil }
 func (s *service) list(ids []string) []status {
 	result := make([]status, 0, len(ids))
 	for _, id := range ids {
-		_, state := s.profiles[id].snapshot()
+		_, state := s.get(id).snapshot()
 		result = append(result, state)
 	}
 	return result
@@ -81,7 +81,7 @@ func (s *service) serveAPI(w http.ResponseWriter, r *http.Request, ids []string)
 		jsonError(w, 403, "forbidden")
 		return
 	}
-	p := s.profiles[id]
+	p := s.get(id)
 	if r.Method != "GET" {
 		if r.Header.Get("X-QuietProxy-Control") != "1" {
 			jsonError(w, 403, "control_header_required")

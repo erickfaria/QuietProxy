@@ -5,14 +5,20 @@ import (
 	"net"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
 type service struct {
-	auth     adminAuth
-	dir      string
-	ids      []string
-	profiles map[string]*profile
+	mu                        sync.RWMutex
+	admin, chat, media, extra string
+	failures                  chan error
+	stopped                   bool
+	dynamic                   []bound
+	auth                      adminAuth
+	dir                       string
+	ids                       []string
+	profiles                  map[string]*profile
 }
 
 type pair struct{ id, chat, media string }
@@ -62,11 +68,17 @@ func bindings(admin, chat, media, extra string) ([]pair, error) {
 }
 
 func (s *service) tick() {
-	for _, id := range s.ids {
-		s.profiles[id].tick()
+	for _, id := range s.profileIDs() {
+		s.get(id).tick()
 	}
 }
 func (s *service) stop() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.stopped = true
+	for _, b := range s.dynamic {
+		b.Close()
+	}
 	for _, p := range s.profiles {
 		p.gate.set(false)
 	}
@@ -83,19 +95,14 @@ func (s *service) bind(pairs []pair) ([]bound, error) {
 	for _, pair := range pairs {
 		p := openProfile(s.dir, pair.id, new(gate), time.Now)
 		s.profiles[pair.id] = p
-		for _, r := range []route{
-			{pair.chat, "g.whatsapp.net:5222", true},
-			{pair.media, "whatsapp.net:443", false},
-		} {
-			l, err := net.Listen("tcp", r.address)
-			if err != nil {
-				for _, b := range all {
-					b.Close()
-				}
-				return nil, err
+		ls, err := listenPair(pair, p)
+		if err != nil {
+			for _, b := range all {
+				b.Close()
 			}
-			all = append(all, bound{l, r, p.gate})
+			return nil, err
 		}
+		all = append(all, ls...)
 	}
 	return all, nil
 }

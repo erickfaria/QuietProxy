@@ -16,7 +16,9 @@ merge, release or publish images without explicit authorization.
 - No private APIs,
   account automation, credentials, message inspection, decryption, contact
   collection or communication history. Never add arbitrary destinations.
-- Keep the admin plane authenticated, CSRF protected and usable while off.
+- Default to local authentication. Respect explicit administrator opt-out.
+  Keep CSRF checks in both modes and the panel available while paused.
+  Never require a proprietary administration service or an external account.
   Stop active sessions as well as new traffic. Never imply app connectivity.
 - Prefer Go stdlib, embedded local assets, accessible mobile UI in English
   and Portuguese, one unprivileged container on ARM64 and AMD64. No remote

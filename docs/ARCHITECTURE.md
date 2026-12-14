@@ -49,3 +49,16 @@ settings persist in .env. No schedule or database yet.
 No UDP, call-specific handling or guarantee for voice/video, linked devices,
 push notifications, automatic fallback, media, delivery or network changes.
 The proprietary client and service can change independently.
+
+## Administration in beta 2
+
+The panel, JSON API and health endpoint use one HTTP listener, with optional
+native TLS. All requests share one authentication policy. POSTs pass Go's
+CrossOriginProtection before dispatch. Forms additionally require a random
+process-local token in the body. API actions require a custom header.
+No GET handler mutates forwarding. The panel and API call the same gate.
+
+IPv4 and IPv6 clients can use native TCP listeners. The chat route writes
+PROXY v1 TCP4 or TCP6 according to the incoming socket. Container port
+translation can change the address family seen by the listener. Upstream
+dials remain IPv4. No client-provided forwarding metadata is trusted.

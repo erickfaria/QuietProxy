@@ -2,3 +2,6 @@
 /quietproxy
 *.test
 coverage.out
+/compose.override.yaml
+*.pem
+*.key

@@ -1,11 +1,13 @@
 package main
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestPanel(t *testing.T) {
@@ -84,4 +86,10 @@ func TestPresentation(t *testing.T) {
 			t.Fatal("lost presentation settings")
 		}
 	}
+}
+
+// Beta compatibility fixture.
+func panel(g *gate, auth adminAuth) http.Handler {
+	s := &service{ids: []string{"main"}, profiles: map[string]*profile{"main": openProfile("", "main", g, time.Now)}, auth: auth}
+	return s.handler()
 }

@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestAPI(t *testing.T) {
@@ -61,4 +62,48 @@ func TestAPI(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestScopedAPI(t *testing.T) {
+	now := instant("2026-01-05T11:00:00Z")
+	s := service{dir: t.TempDir(), ids: []string{"main", "work"}, auth: credentials("owner", "test"), profiles: map[string]*profile{}}
+	for _, id := range s.ids {
+		s.profiles[id] = openProfile(s.dir, id, new(gate), func() time.Time { return now })
+	}
+	defer s.stop()
+	const pass = "unique-account-test-password"
+	if err := manage(s.dir, s.auth, s.ids, []string{"set", "alex", "work"}, strings.NewReader(pass)); err != nil {
+		t.Fatal(err)
+	}
+	h := s.handler()
+	call := func(method, path, body string, code int, want string) {
+		t.Helper()
+		r := httptest.NewRequest(method, path, strings.NewReader(body))
+		r.SetBasicAuth("alex", pass)
+		r.Header.Set("X-QuietProxy-Control", "1")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != code || !strings.Contains(w.Body.String(), want) {
+			t.Fatalf("%s: %d %.200s", path, w.Code, w.Body.String())
+		}
+	}
+	call("GET", "/profiles/main", "", 404, "")
+	call("POST", "/api/v1/resume", "", 403, "")
+	call("POST", "/api/v1/profiles/main/resume", "", 404, "")
+	if s.profiles["main"].gate.enabled() {
+		t.Fatal("scope violation")
+	}
+	call("GET", "/api/v1/profiles", "", 200, `"id":"work"`)
+	const base = "/api/v1/profiles/work/"
+	call("PUT", base+"schedule", `{"enabled":true,"timezone":"UTC","days":["09:00-12:00","","","","","",""]}`, 200, "09:00")
+	call("GET", base+"status", "", 200, `"state":"active"`)
+	call("POST", base+"override", `{"allow":false,"until":"2026-01-05T11:30:00Z"}`, 200, `"state":"paused"`)
+	call("DELETE", base+"override", "", 200, `"reason":"schedule"`)
+	now = now.Add(2 * time.Hour)
+	s.tick()
+	call("POST", base+"override", `{"allow":true,"until":"2026-01-05T14:00:00Z"}`, 200, `"state":"active"`)
+	now = now.Add(time.Hour)
+	s.tick()
+	call("GET", base+"status", "", 200, `"state":"paused"`)
+	call("PUT", base+"schedule", `{"enabled":false,"timezone":"UTC","days":[]}`, 400, "invalid_schedule")
 }

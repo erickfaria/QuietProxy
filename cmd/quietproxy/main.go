@@ -34,28 +34,45 @@ func run() error {
 	if (cert == "") != (key == "") {
 		return errors.New("configure ADMIN_TLS_CERT and ADMIN_TLS_KEY together")
 	}
+	adminAddr := address("ADMIN_ADDR", "9090")
+	pairs, err := bindings(adminAddr, address("CHAT_ADDR", "5222"), address("MEDIA_ADDR", "7777"), os.Getenv("EXTRA_PROFILES"))
+	if err != nil {
+		return err
+	}
+	s := &service{auth: auth, dir: os.Getenv("DATA_DIR"), profiles: map[string]*profile{}}
+	if s.dir == "" {
+		s.dir = "data"
+	}
+	for _, b := range pairs {
+		s.ids = append(s.ids, b.id)
+	}
+	if err := os.MkdirAll(s.dir, 0700); err != nil {
+		return err
+	}
+	if len(os.Args) > 1 {
+		if os.Args[1] != "account" {
+			return errors.New("unknown command")
+		}
+		return manage(s.dir, auth, s.ids, os.Args[2:], os.Stdin)
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	var g gate
-	admin, err := net.Listen("tcp", address("ADMIN_ADDR", "9090"))
+	admin, err := net.Listen("tcp", adminAddr)
 	if err != nil {
 		return err
 	}
 	defer admin.Close()
-	server := &http.Server{Handler: panel(&g, auth), ReadTimeout: 5 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384}
-	routes := []route{
-		{address("CHAT_ADDR", "5222"), "g.whatsapp.net:5222", true},
-		{address("MEDIA_ADDR", "7777"), "whatsapp.net:443", false},
+	listeners, err := s.bind(pairs)
+	if err != nil {
+		return err
 	}
-	failures := make(chan error, 3)
-	defer g.set(false)
-	for _, r := range routes {
-		l, err := net.Listen("tcp", r.address)
-		if err != nil {
-			return err
-		}
-		defer l.Close()
-		go func() { failures <- g.serve(l, r) }()
+	defer s.stop()
+	server := &http.Server{Handler: s.handler(), ReadTimeout: 5 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384}
+	failures := make(chan error, len(listeners)+1)
+	s.tick()
+	for _, b := range listeners {
+		defer b.Close()
+		go func() { failures <- b.gate.serve(b.Listener, b.route) }()
 	}
 	go func() {
 		if cert != "" {
@@ -65,9 +82,18 @@ func run() error {
 		failures <- server.Serve(admin)
 	}()
 	var cause error
-	select {
-	case <-ctx.Done():
-	case cause = <-failures:
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
+running:
+	for {
+		select {
+		case <-ctx.Done():
+			break running
+		case cause = <-failures:
+			break running
+		case <-ticker.C:
+			s.tick()
+		}
 	}
 	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

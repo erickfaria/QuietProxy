@@ -5,3 +5,4 @@ coverage.out
 /compose.override.yaml
 *.pem
 *.key
+/data/

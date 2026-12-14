@@ -1,10 +1,14 @@
 package main
 
 import (
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	_ "embed"
+	"encoding/hex"
 	"html/template"
 	"net/http"
+	"slices"
 	"strings"
 )
 
@@ -30,8 +34,8 @@ var languages = map[string]labels{
 	},
 }
 
-func panel(g *gate, auth adminAuth) http.Handler {
-	token := rand.Text()
+func (s *service) handler() http.Handler {
+	key := []byte(rand.Text())
 	protection := http.NewCrossOriginProtection()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -47,23 +51,36 @@ func panel(g *gate, auth adminAuth) http.Handler {
 			}
 			return
 		}
-		if !auth.allows(r) {
-			w.Header().Set("WWW-Authenticate", `Basic realm="QuietProxy"`)
+		ids, code := s.access(r)
+		if code != 0 {
+			if code == 401 {
+				w.Header().Set("WWW-Authenticate", `Basic realm="QuietProxy"`)
+			}
 			if api {
-				jsonError(w, 401, "unauthorized")
+				jsonError(w, code, "unauthorized")
 			} else {
-				http.Error(w, "Unauthorized", 401)
+				http.Error(w, http.StatusText(code), code)
 			}
 			return
 		}
 		if api {
-			serveAPI(w, r, g)
+			s.serveAPI(w, r, ids)
 			return
 		}
+		id := ids[0]
 		if r.URL.Path != "/" {
-			http.NotFound(w, r)
-			return
+			var ok bool
+			id, ok = strings.CutPrefix(r.URL.Path, "/profiles/")
+			if !ok || !slices.Contains(ids, id) {
+				http.NotFound(w, r)
+				return
+			}
 		}
+		p := s.profiles[id]
+		mac := hmac.New(sha256.New, key)
+		user, _, _ := r.BasicAuth()
+		mac.Write([]byte(id + "\x00" + user))
+		token := hex.EncodeToString(mac.Sum(nil))
 		lang := r.URL.Query().Get("lang")
 		if _, ok := languages[lang]; !ok {
 			lang = "en"
@@ -75,11 +92,12 @@ func panel(g *gate, auth adminAuth) http.Handler {
 		switch r.Method {
 		case "GET":
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, state := p.snapshot()
 			if err := view.Execute(w, struct {
 				labels
 				Lang, Token, Theme string
 				Active             bool
-			}{languages[lang], lang, token, theme, g.enabled()}); err != nil {
+			}{languages[lang], lang, token, theme, state.State == "active"}); err != nil {
 				return
 			}
 		case "POST":
@@ -93,8 +111,11 @@ func panel(g *gate, auth adminAuth) http.Handler {
 				http.Error(w, "Invalid state", 400)
 				return
 			}
-			g.set(state == "on")
-			http.Redirect(w, r, "/?lang="+lang+"&theme="+theme, 303)
+			if err := p.hold(state == "on", nil); err != nil {
+				http.Error(w, err.Error(), 503)
+				return
+			}
+			http.Redirect(w, r, r.URL.Path+"?lang="+lang+"&theme="+theme, 303)
 		default:
 			w.Header().Set("Allow", "GET, POST")
 			http.Error(w, "Method not allowed", 405)

@@ -32,4 +32,4 @@ docker compose config --quiet
 docker compose up --build -d
 echo 'Panel address (HTTP):'
 docker compose port quietproxy 9090
-echo 'Sign in as admin using ADMIN_PASSWORD from .env. Keep this file private.'
+echo 'When authentication is enabled, use ADMIN_USERNAME (default admin) and ADMIN_PASSWORD from .env.'

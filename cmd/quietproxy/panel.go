@@ -2,8 +2,6 @@ package main
 
 import (
 	"crypto/rand"
-	"crypto/sha256"
-	"crypto/subtle"
 	_ "embed"
 	"html/template"
 	"net/http"
@@ -31,17 +29,14 @@ var languages = map[string]labels{
 	},
 }
 
-func panel(g *gate, password string) http.Handler {
+func panel(g *gate, auth adminAuth) http.Handler {
 	token := rand.Text()
-	expected := sha256.Sum256([]byte(password))
 	return http.NewCrossOriginProtection().Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "same-origin")
-		user, pass, ok := r.BasicAuth()
-		got := sha256.Sum256([]byte(pass))
-		if !ok || user != "admin" || subtle.ConstantTimeCompare(expected[:], got[:]) != 1 {
+		if !auth.allows(r) {
 			w.Header().Set("WWW-Authenticate", `Basic realm="QuietProxy"`)
 			http.Error(w, "Unauthorized", 401)
 			return

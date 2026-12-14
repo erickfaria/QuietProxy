@@ -6,7 +6,9 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     environment:
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      ADMIN_AUTH_ENABLED: "${ADMIN_AUTH_ENABLED:-true}"
+      ADMIN_USERNAME: "${ADMIN_USERNAME-admin}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
       ADMIN_ADDR: 0.0.0.0:9090
       CHAT_ADDR: 0.0.0.0:5222
       MEDIA_ADDR: 0.0.0.0:7777

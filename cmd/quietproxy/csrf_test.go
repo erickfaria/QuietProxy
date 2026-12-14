@@ -12,7 +12,7 @@ import (
 func TestLocalFormOrigins(t *testing.T) {
 	var g gate
 	defer g.set(false)
-	h := panel(&g, "test")
+	h := panel(&g, credentials("admin", "test"))
 	for _, base := range []string{"http://192.168.1.93:8095", "http://[fd00::93]:8095", "http://pi.home.arpa", "http://pi.tailnet.ts.net:8095", "https://quiet.home.arpa"} {
 		t.Run(base, func(t *testing.T) {
 			req := httptest.NewRequest("GET", base+"/", nil)

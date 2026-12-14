@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 )
@@ -27,9 +26,9 @@ func main() {
 }
 
 func run() error {
-	secret := strings.TrimSpace(os.Getenv("ADMIN_PASSWORD"))
-	if len(secret) < 24 {
-		return errors.New("ADMIN_PASSWORD requires at least 24 random characters")
+	auth, err := readAuth()
+	if err != nil {
+		return err
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -39,7 +38,7 @@ func run() error {
 		return err
 	}
 	defer admin.Close()
-	server := &http.Server{Handler: panel(&g, secret), ReadTimeout: 5 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384}
+	server := &http.Server{Handler: panel(&g, auth), ReadTimeout: 5 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384}
 	routes := []route{
 		{address("CHAT_ADDR", "5222"), "g.whatsapp.net:5222", true},
 		{address("MEDIA_ADDR", "7777"), "whatsapp.net:443", false},

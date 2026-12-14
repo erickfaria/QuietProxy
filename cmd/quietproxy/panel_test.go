@@ -11,7 +11,7 @@ import (
 func TestPanel(t *testing.T) {
 	var g gate
 	defer g.set(false)
-	h := panel(&g, "test")
+	h := panel(&g, credentials("admin", "test"))
 	request := func(method, password, token, state, origin string, want int) string {
 		t.Helper()
 		body := url.Values{"csrf": {token}, "state": {state}}.Encode()
@@ -54,7 +54,7 @@ func TestPanel(t *testing.T) {
 
 func TestPresentation(t *testing.T) {
 	var g gate
-	h := panel(&g, "test")
+	h := panel(&g, credentials("admin", "test"))
 	for _, tc := range []struct{ query, lang, theme, action string }{
 		{"lang=pt&theme=dark", "pt", "dark", "Retomar proxy"},
 		{"lang=en&theme=light", "en", "light", "Resume proxy"},

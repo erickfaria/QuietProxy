@@ -17,7 +17,7 @@ import (
 func TestPanelPauseAndReconnect(t *testing.T) {
 	var g gate
 	defer g.set(false)
-	server := httptest.NewServer(panel(&g, "test"))
+	server := httptest.NewServer(panel(&g, credentials("admin", "test")))
 	defer server.Close()
 	client := server.Client()
 	client.Timeout = 4 * time.Second

@@ -61,3 +61,18 @@ func TestBetaOneNullOrigin(t *testing.T) {
 		t.Fatalf("unexpected result: %v", err)
 	}
 }
+
+func TestAnonymousFormStillNeedsToken(t *testing.T) {
+	var g gate
+	defer g.set(false)
+	h := panel(&g, adminAuth{disabled: true})
+	for _, body := range []string{"state=on", "state=on&csrf=fake"} {
+		r := httptest.NewRequest("POST", "http://pi.home.arpa/?csrf=fake", strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != 403 || g.enabled() || w.Header().Get("WWW-Authenticate") != "" {
+			t.Fatal("unexpected anonymous form result")
+		}
+	}
+}

@@ -15,9 +15,14 @@ import (
 // Exercise the actual HTTP form, redirect and TCP listeners together.
 // All peers are loopback sockets. No client accounts or external hosts.
 func TestPanelPauseAndReconnect(t *testing.T) {
+	t.Run("authenticated", func(t *testing.T) { exercisePanel(t, credentials("operator", "test")) })
+	t.Run("open", func(t *testing.T) { exercisePanel(t, adminAuth{disabled: true}) })
+}
+
+func exercisePanel(t *testing.T, auth adminAuth) {
 	var g gate
 	defer g.set(false)
-	server := httptest.NewServer(panel(&g, credentials("admin", "test")))
+	server := httptest.NewServer(panel(&g, auth))
 	defer server.Close()
 	client := server.Client()
 	client.Timeout = 4 * time.Second
@@ -28,7 +33,9 @@ func TestPanelPauseAndReconnect(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		req.SetBasicAuth("admin", "test")
+		if !auth.disabled {
+			req.SetBasicAuth("operator", "test")
+		}
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.Header.Set("Origin", server.URL)
 		res, err := client.Do(req)

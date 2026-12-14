@@ -1,33 +1,95 @@
 <!doctype html>
-<html lang="{{.Lang}}">
+<html lang="{{.Lang}}" data-theme="{{.Theme}}">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QuietProxy</title>
+<title>{{if .Active}}{{.On}}{{else}}{{.Off}}{{end}} · QuietProxy</title>
 <style>
 *{box-sizing:border-box}
-body{margin:auto;padding:1.5rem;max-width:32rem;background:#f5f6ef;color:#123832;font:1rem/1.5 system-ui,sans-serif}
-header{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between}
-strong{font-size:1.25rem;letter-spacing:-.05em}
-nav{display:flex}
-a{padding:.75rem .4rem;color:inherit}
-main{margin-top:clamp(3rem,14vh,9rem)}
-h1{font-size:1.1rem;font-weight:500}
-p{color:#485d56}
-output{display:block;font:bold clamp(2.6rem,11vw,4rem)/1.2 system-ui;letter-spacing:-.05em}
-output:before{content:"";display:inline-block;width:.32em;height:.32em;border-radius:50%;background:#986128;margin:0 .25em .12em 0}
-.active:before{background:#138155}
-button{margin:2rem 0 .5rem;background:#124d40;color:white;border:0;border-radius:.8rem;padding:1rem;font:inherit;font-weight:600;width:100%;cursor:pointer}
-a[aria-current]{font-weight:700;text-decoration:none}
-:focus-visible{outline:3px solid #a74915;outline-offset:4px}
+:root{color-scheme:light dark}
+[data-theme=light]{color-scheme:light}
+[data-theme=dark]{color-scheme:dark}
+body{
+  --paper:light-dark(#f7f7ef,#101f23);
+  --ink:light-dark(#123b38,#e5f4ed);
+  --muted:light-dark(#4c6661,#aec4c2);
+  --line:light-dark(#d6e1d9,#304448);
+  --accent:light-dark(#086755,#88e4c0);
+  --button-text:light-dark(white,#082e29);
+  margin:auto;max-width:44rem;padding:1.25rem;
+  font:1rem/1.5 system-ui,sans-serif;background:var(--paper);color:var(--ink)
+}
+header,nav,a,button,strong{display:flex;align-items:center}
+header{justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+strong{gap:.5rem;font-size:1.3rem;letter-spacing:-.05em}
+strong svg{color:var(--accent)}
+nav{justify-content:center;gap:.2rem}
+a{color:var(--muted);min-height:44px;min-width:44px;justify-content:center;
+  padding:0 .65rem;font-size:.9rem;text-decoration:none;border-radius:2rem}
+a[aria-current]{background:var(--line);color:var(--ink);font-weight:650}
+a:hover{text-decoration:underline}
+main{margin:clamp(1rem,6vh,5rem) auto 0;max-width:23rem;text-align:center}
+.scene{display:block;width:clamp(9rem,28vh,14rem);margin:auto}
+h1{font-size:1rem;font-weight:500;color:var(--muted);margin:1.5rem 0 .25rem}
+output{display:block;font-weight:650;font-size:clamp(2.5rem,10vw,3.4rem);line-height:1.1;letter-spacing:-.05em}
+button{margin:1.75rem 0 1rem;background:var(--accent);color:var(--button-text);
+  justify-content:center;gap:.65rem;border:0;border-radius:1rem;padding:1.05rem;
+  font:inherit;font-weight:650;width:100%;cursor:pointer}
+button:hover{filter:brightness(1.1)}
+p{font-size:.925rem;color:var(--muted);margin:0 auto 1.6rem;max-width:36ch}
+footer{border-top:1px solid var(--line);padding-top:1rem}
+:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+@media(max-height:620px){.scene{width:7rem}h1{margin-top:.75rem}button{margin-top:1rem}}
 </style>
-<header><strong>QuietProxy</strong><nav><a {{if eq .Lang "pt"}}aria-current="page"{{end}} href="?lang=pt" lang="pt">Português</a><a {{if eq .Lang "en"}}aria-current="page"{{end}} href="?lang=en" lang="en">English</a></nav></header>
+</head>
+<body>
+<header>
+<strong><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+<circle cx="15" cy="15" r="12"/><path d="M12 12v6m6-6v6m5 5 6 6"/></svg>QuietProxy</strong>
+<nav aria-label="Language / Idioma">
+<a href="?lang=pt&amp;theme={{.Theme}}" lang="pt" aria-label="Português" {{if eq .Lang "pt"}}aria-current="page"{{end}}>PT</a>
+<a href="?lang=en&amp;theme={{.Theme}}" lang="en" aria-label="English" {{if eq .Lang "en"}}aria-current="page"{{end}}>EN</a>
+</nav>
+</header>
 <main>
+<svg class="scene" viewBox="0 0 220 192" aria-hidden="true">
+<defs>
+ <clipPath id="sky"><circle cx="110" cy="96" r="95"/></clipPath>
+ <linearGradient id="dawn" x2="0" y2="1">
+ {{if .Active}}<stop stop-color="#8cddcb"/><stop offset=".61" stop-color="#ffe8b2"/>
+ {{else}}<stop stop-color="#203256"/><stop offset=".65" stop-color="#888ac9"/>{{end}}
+ </linearGradient>
+</defs>
+<g clip-path="url(#sky)">
+<path fill="url(#dawn)" d="M0 0h220v192H0z"/>
+{{if .Active}}
+<circle fill="#fff9cd" cx="110" cy="86" r="32"/>
+<path stroke="#296558" stroke-width="2" fill="none" d="M53 59q6-1 10 5 3-7 10-7m66-12q5 0 8 5 3-6 9-6"/>
+{{else}}
+<path fill="#ffedbe" d="M119 32a29 29 0 1 0 23 40 32 32 0 0 1-23-40"/>
+<path fill="#f9f2dc" d="m65 57 2 6 6 2-6 2-2 6-2-6-6-2 6-2zm91-10 1 4 4 1-4 1-1 4-1-4-4-1 4-1z"/>
+<g fill="white"><circle cx="80" cy="33" r="1.6"/><circle cx="137" cy="25" r="1.3"/><circle cx="176" cy="80" r="1.5"/></g>
+{{end}}
+<path fill="{{if .Active}}#71b7a2{{else}}#505789{{end}}" d="M0 78Q40 68 88 100T220 84V192H0"/>
+<path fill="{{if .Active}}#34867d{{else}}#303f70{{end}}" d="M0 129Q54 88 92 108C139 128 154 67 220 91V192H0"/>
+<path fill="{{if .Active}}#125b53{{else}}#152e4b{{end}}" d="M0 95C80 104 98 168 220 116V192H0"/>
+<path stroke="#cfede3" stroke-width="2" stroke-linecap="round" fill="none" opacity=".75" d="M84 149h38m9 0h9m-39 9h30m-46 8h24"/>
+</g></svg>
 <h1>{{.Title}}</h1>
-{{if .Active}}<output class="active">{{.On}}</output>{{else}}<output>{{.Off}}</output>{{end}}
+<output>{{if .Active}}{{.On}}{{else}}{{.Off}}{{end}}</output>
 <form method="post">
 <input type="hidden" name="csrf" value="{{.Token}}">
-{{if .Active}}<button name="state" value="off">{{.Disable}}</button>{{else}}<button name="state" value="on">{{.Enable}}</button>{{end}}
+<button name="state" value="{{if .Active}}off{{else}}on{{end}}">
+<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+{{if .Active}}<path d="M4 3h4v14H4zm8 0h4v14h-4z"/>{{else}}<path d="M5 2 18 10 5 18z"/>{{end}}</svg>
+{{if .Active}}{{.Disable}}{{else}}{{.Enable}}{{end}}
+</button>
 </form>
 <p>{{.Note}}</p>
+<footer><nav aria-label="{{.ThemeLabel}}">
+<a href="?lang={{.Lang}}&amp;theme=auto" {{if eq .Theme "auto"}}aria-current="page"{{end}}>{{.Auto}}</a>
+<a href="?lang={{.Lang}}&amp;theme=light" {{if eq .Theme "light"}}aria-current="page"{{end}}>{{.Light}}</a>
+<a href="?lang={{.Lang}}&amp;theme=dark" {{if eq .Theme "dark"}}aria-current="page"{{end}}>{{.Dark}}</a>
+</nav></footer>
 </main>
-</html>
+</body></html>

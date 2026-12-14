@@ -13,11 +13,22 @@ import (
 var page string
 var view = template.Must(template.New("panel").Parse(page))
 
-type labels struct{ Title, On, Off, Enable, Disable, Note string }
+type labels struct {
+	Title, On, Off, Enable, Disable, Note string
+	Light, Dark, Auto, ThemeLabel         string
+}
 
 var languages = map[string]labels{
-	"en": {"Proxy forwarding", "On", "Off", "Resume forwarding", "Pause forwarding", "Only connections through this proxy are affected. Apps may still connect directly."},
-	"pt": {"Encaminhamento do proxy", "Ativo", "Inativo", "Retomar encaminhamento", "Pausar encaminhamento", "A pausa só afeta as conexões que passam por este proxy. Os apps ainda podem se conectar diretamente."},
+	"en": {
+		Title: "Proxy forwarding", On: "Active", Off: "Paused", Enable: "Resume proxy", Disable: "Pause proxy",
+		Note:  "Only traffic through this proxy is paused. Apps can still connect directly.",
+		Light: "Light", Dark: "Dark", Auto: "System", ThemeLabel: "Theme",
+	},
+	"pt": {
+		Title: "Encaminhamento do proxy", On: "Ativo", Off: "Pausado", Enable: "Retomar proxy", Disable: "Pausar proxy",
+		Note:  "A pausa só afeta o tráfego pelo proxy. Os apps ainda podem se conectar diretamente.",
+		Light: "Claro", Dark: "Escuro", Auto: "Sistema", ThemeLabel: "Tema",
+	},
 }
 
 func panel(g *gate, password string) http.Handler {
@@ -43,14 +54,18 @@ func panel(g *gate, password string) http.Handler {
 		if _, ok := languages[lang]; !ok {
 			lang = "en"
 		}
+		theme := r.URL.Query().Get("theme")
+		if theme != "light" && theme != "dark" {
+			theme = "auto"
+		}
 		switch r.Method {
 		case "GET":
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			if err := view.Execute(w, struct {
 				labels
-				Lang, Token string
-				Active      bool
-			}{languages[lang], lang, token, g.enabled()}); err != nil {
+				Lang, Token, Theme string
+				Active             bool
+			}{languages[lang], lang, token, theme, g.enabled()}); err != nil {
 				return
 			}
 		case "POST":
@@ -65,7 +80,7 @@ func panel(g *gate, password string) http.Handler {
 				return
 			}
 			g.set(state == "on")
-			http.Redirect(w, r, "/?lang="+lang, 303)
+			http.Redirect(w, r, "/?lang="+lang+"&theme="+theme, 303)
 		default:
 			w.Header().Set("Allow", "GET, POST")
 			http.Error(w, "Method not allowed", 405)

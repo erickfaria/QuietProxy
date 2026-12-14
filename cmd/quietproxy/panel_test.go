@@ -31,7 +31,7 @@ func TestPanel(t *testing.T) {
 	request("GET", "bad", "", "", "", 401)
 	page := request("GET", "test", "", "", "", 200)
 	match := regexp.MustCompile(`name="csrf" value="([^"]+)"`).FindStringSubmatch(page)
-	if match == nil || !strings.Contains(page, "Inativo") {
+	if match == nil || !strings.Contains(page, "Pausado") {
 		t.Fatal(page)
 	}
 	token := match[1]
@@ -49,5 +49,39 @@ func TestPanel(t *testing.T) {
 	request("POST", "test", token, "off", "", 303)
 	if g.enabled() {
 		t.Fatal("not disabled")
+	}
+}
+
+func TestPresentation(t *testing.T) {
+	var g gate
+	h := panel(&g, "test")
+	for _, tc := range []struct{ query, lang, theme, action string }{
+		{"lang=pt&theme=dark", "pt", "dark", "Retomar proxy"},
+		{"lang=en&theme=light", "en", "light", "Resume proxy"},
+		{"lang=xx&theme=invalid", "en", "auto", "Resume proxy"},
+	} {
+		path := "/?" + tc.query
+		get := httptest.NewRequest("GET", path, nil)
+		get.SetBasicAuth("admin", "test")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, get)
+		page := w.Body.String()
+		for _, want := range []string{`lang="` + tc.lang + `"`, `data-theme="` + tc.theme + `"`, tc.action} {
+			if !strings.Contains(page, want) {
+				t.Fatalf("%s missing %s", path, want)
+			}
+		}
+		match := regexp.MustCompile(`name="csrf" value="([^"]+)"`).FindStringSubmatch(page)
+		if match == nil {
+			t.Fatal("missing token")
+		}
+		post := httptest.NewRequest("POST", path, strings.NewReader(url.Values{"csrf": {match[1]}, "state": {"off"}}.Encode()))
+		post.SetBasicAuth("admin", "test")
+		post.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		w = httptest.NewRecorder()
+		h.ServeHTTP(w, post)
+		if w.Code != 303 || w.Header().Get("Location") != "/?lang="+tc.lang+"&theme="+tc.theme {
+			t.Fatal("lost presentation settings")
+		}
 	}
 }
